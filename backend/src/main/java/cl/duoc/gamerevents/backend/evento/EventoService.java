@@ -30,9 +30,11 @@ public class EventoService {
     private final VideojuegoRepository videojuegos;
     private final CategoriaRepository categorias;
     private final BannerRepository banners;
+    private final EventoFotoRepository fotos;
 
     public EventoService(EventoRepository eventos, VideojuegoRepository videojuegos,
-            CategoriaRepository categorias, BannerRepository banners) {
+            CategoriaRepository categorias, BannerRepository banners, EventoFotoRepository fotos) {
+        this.fotos = fotos;
         this.eventos = eventos;
         this.videojuegos = videojuegos;
         this.categorias = categorias;
@@ -54,7 +56,7 @@ public class EventoService {
     }
 
     public Optional<EventoDetalle> detalle(Long id) {
-        return eventos.findWithDetalleById(id).map(EventoDetalle::de);
+        return eventos.findWithDetalleById(id).map(e -> EventoDetalle.de(e, fotos.findInfoByEventoId(id)));
     }
 
     public Filtros filtros() {

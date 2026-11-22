@@ -17,8 +17,10 @@ import cl.duoc.gamerevents.frontend.auth.BackendAuthenticationProvider;
 /**
  * Seguridad del sitio web:
  * - Públicas: inicio (/, /home y /eventos), búsqueda (/eventos/buscar), login y recursos estáticos.
- * - Privada: detalle de evento (/eventos/{id}), solo roles USER o ADMIN; sin sesión redirige al login.
- * - CSRF activo para todos los formularios POST (login y logout).
+ * - Privadas (roles USER o ADMIN; sin sesión redirige al login): detalle de evento (/eventos/{id}),
+ *   fotos subidas, muro de la comunidad (/comunidad) y las acciones POST sobre un evento
+ *   (fotos, videos, comentarios, valoración y compartir).
+ * - CSRF activo para todos los formularios POST.
  * - Encabezados de seguridad (CSP, anti-clickjacking, referrer, permisos).
  */
 @Configuration
@@ -27,6 +29,7 @@ public class SecurityConfig {
 
     private static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self'; "
             + "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; "
+            + "frame-src https://www.youtube-nocookie.com; "
             + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
     @Bean
@@ -38,7 +41,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/css/**", "/img/**", "/favicon.ico").permitAll()
                 .requestMatchers("/error").permitAll()
                 // Autorización por rol: el rol viene del backend (dentro del login/JWT).
-                .requestMatchers(HttpMethod.GET, "/eventos/*").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/eventos/*", "/eventos/*/fotos/*", "/comunidad")
+                    .hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/eventos/*/comentarios", "/eventos/*/comentarios/*/eliminar",
+                        "/eventos/*/valoracion", "/eventos/*/videos", "/eventos/*/fotos", "/eventos/*/compartir")
+                    .hasAnyRole("USER", "ADMIN")
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginPage("/login")

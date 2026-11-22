@@ -1,0 +1,66 @@
+# Despliegue completo de Gamer Events en una máquina virtual (AWS EC2).
+# Uso en la máquina virtual (desde la carpeta del proyecto, con el archivo .env completo):
+#   docker compose -f docker-compose.aws.yml up -d --build
+# Solo el frontend queda expuesto (puerto 80). El backend y MySQL se comunican por la red interna
+# de Docker y no publican puertos hacia Internet.
+name: gamer-events
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: gamer-events-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Definir MYSQL_ROOT_PASSWORD en .env}
+      APP_DB_USER: ${DB_USER:?Definir DB_USER en .env}
+      APP_DB_PASSWORD: ${DB_PASSWORD:?Definir DB_PASSWORD en .env}
+      TZ: America/Santiago
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - gamer-events-mysql-data:/var/lib/mysql
+      - ./database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/02_datos.sql:/docker-entrypoint-initdb.d/02_datos.sql:ro
+      - ./database/03_usuario_app.sh:/docker-entrypoint-initdb.d/03_usuario_app.sh:ro
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    container_name: gamer-events-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      BACKEND_ADDRESS: 0.0.0.0
+      BACKEND_PORT: 8091
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Definir JWT_SECRET en .env}
+      TZ: America/Santiago
+    mem_limit: 768m
+
+  frontend:
+    build: ./frontend
+    container_name: gamer-events-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      FRONTEND_ADDRESS: 0.0.0.0
+      FRONTEND_PORT: 8090
+      BACKEND_URL: http://backend:8091
+      PUBLIC_URL: ${PUBLIC_URL:?Definir PUBLIC_URL en .env (http://IP-publica)}
+      TZ: America/Santiago
+    ports:
+      - "80:8090"
+    mem_limit: 768m
+
+volumes:
+  gamer-events-mysql-data:

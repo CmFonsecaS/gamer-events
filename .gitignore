@@ -6,3 +6,9 @@
 .vscode/
 .idea/
 *.iml
+# Caché del escáner de SonarQube
+**/.sonar/
+# Paquete para la máquina virtual
+gamer-events.tar.gz
+# Archivos de extensiones del editor
+.github/modernize/

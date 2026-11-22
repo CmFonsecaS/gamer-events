@@ -23,13 +23,19 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 import cl.duoc.gamerevents.backend.auth.JwtService;
 
 /**
  * Seguridad del backend (API REST sin estado):
+ * - Toda petición que cambia datos exige token CSRF (cookie XSRF-TOKEN + encabezado X-XSRF-TOKEN).
  * - POST /login y GET /api/publico/** son públicos.
- * - GET /api/eventos/** exige un JWT válido (firma, emisor y vigencia) con el permiso eventos.leer.
+ * - GET /api/eventos/** y /api/comunidad/** exigen un JWT válido (firma, emisor y vigencia) con el
+ *   permiso eventos.leer.
+ * - POST, PUT y DELETE en /api/eventos/** (fotos, videos, comentarios, valoraciones y compartidos)
+ *   exigen además el permiso comunidad.escribir.
  * - Todo lo demás se rechaza.
  */
 @Configuration
@@ -42,19 +48,37 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.POST, "/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/publico/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/eventos/**")
+                .requestMatchers(HttpMethod.GET, "/api/eventos/**", "/api/comunidad/**")
                     .hasAuthority("SCOPE_" + JwtService.SCOPE_EVENTOS)
+                .requestMatchers(HttpMethod.POST, "/api/eventos/*/fotos", "/api/eventos/*/videos",
+                        "/api/eventos/*/comentarios", "/api/eventos/*/compartidos")
+                    .hasAuthority("SCOPE_" + JwtService.SCOPE_COMUNIDAD)
+                .requestMatchers(HttpMethod.PUT, "/api/eventos/*/valoracion")
+                    .hasAuthority("SCOPE_" + JwtService.SCOPE_COMUNIDAD)
+                .requestMatchers(HttpMethod.DELETE, "/api/eventos/*/comentarios/*")
+                    .hasAuthority("SCOPE_" + JwtService.SCOPE_COMUNIDAD)
                 .requestMatchers("/error").permitAll()
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
-            // API sin estado: no crea sesiones ni usa cookies, por lo que CSRF no aplica.
-            // El token viaja en el encabezado Authorization, que un sitio externo no puede adjuntar.
+            // API sin estado: no crea sesiones ni usa cookies.
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .csrf(AbstractHttpConfigurer::disable)
+            // CSRF activo en todas las peticiones que cambian datos (POST, PUT, DELETE), incluido el login.
+            // Como la API no guarda sesión, se usa el patrón "double-submit cookie": el cliente envía el
+            // mismo valor aleatorio en la cookie XSRF-TOKEN y en el encabezado X-XSRF-TOKEN. Un sitio
+            // externo no puede leer ni fijar esa cookie, ni agregar el encabezado desde el navegador.
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(repositorioCsrf())
+                .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable);
         return http.build();
+    }
+
+    private static CookieCsrfTokenRepository repositorioCsrf() {
+        CookieCsrfTokenRepository repo = new CookieCsrfTokenRepository();
+        repo.setCookieCustomizer(c -> c.path("/").sameSite("Strict").httpOnly(true));
+        return repo;
     }
 
     @Bean

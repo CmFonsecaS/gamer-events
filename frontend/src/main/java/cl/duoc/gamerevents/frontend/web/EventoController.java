@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 
+import cl.duoc.gamerevents.frontend.api.ApiModels.EventoDetalle;
 import cl.duoc.gamerevents.frontend.api.ApiModels.EventoResumen;
 import cl.duoc.gamerevents.frontend.api.BackendClient;
 import cl.duoc.gamerevents.frontend.api.SesionExpiradaException;
@@ -19,15 +20,18 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 
 /**
- * Búsqueda de eventos con filtros (pública) y detalle del evento (privado, ver SecurityConfig).
+ * Búsqueda de eventos con filtros (pública) y detalle del evento con su sección de comunidad
+ * (privado, ver SecurityConfig).
  */
 @Controller
 public class EventoController {
 
     private final BackendClient backend;
+    private final RedesSociales redes;
 
-    public EventoController(BackendClient backend) {
+    public EventoController(BackendClient backend, RedesSociales redes) {
         this.backend = backend;
+        this.redes = redes;
     }
 
     @GetMapping("/eventos/buscar")
@@ -51,7 +55,11 @@ public class EventoController {
         if (usuario == null || usuario.tokenVencido()) {
             throw new SesionExpiradaException();
         }
-        model.addAttribute("evento", backend.detalle(id, usuario.token()));
+        EventoDetalle evento = backend.detalle(id, usuario.token());
+        model.addAttribute("evento", evento);
+        model.addAttribute("comunidad", backend.comunidad(id, usuario.token()));
+        model.addAttribute("redes", redes.enlaces(id, evento.nombre()));
+        model.addAttribute("enlaceEvento", redes.urlEvento(id));
         return "detalle";
     }
 }

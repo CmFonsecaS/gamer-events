@@ -20,7 +20,15 @@ public final class EventoDtos {
         }
     }
 
-    public record Foto(String url, String descripcion) {
+    /**
+     * Foto del evento. Las fotos del sitio traen url; las subidas por usuarios traen url null y se
+     * descargan desde /api/eventos/{eventoId}/fotos/{id}.
+     */
+    public record Foto(Long id, String url, String descripcion, String autor, boolean subida) {
+
+        static Foto de(FotoInfo f) {
+            return new Foto(f.id(), f.url(), f.descripcion(), f.autor(), f.url() == null);
+        }
     }
 
     public record OrganizadorDto(String nombre, String email, String sitioWeb) {
@@ -32,7 +40,7 @@ public final class EventoDtos {
             OrganizadorDto organizador, String requisitos, String infoInscripcion, int precio, int cupos,
             int inscritos, String imagenPortada, List<Foto> fotos) {
 
-        static EventoDetalle de(Evento e) {
+        static EventoDetalle de(Evento e, List<FotoInfo> fotos) {
             Organizador o = e.getOrganizador();
             return new EventoDetalle(e.getId(), e.getNombre(), e.getResumen(), e.getDescripcion(),
                     e.getVideojuego().getNombre(), e.getVideojuego().getGenero(), e.getCategoria().getNombre(),
@@ -41,7 +49,7 @@ public final class EventoDtos {
                     new OrganizadorDto(o.getNombre(), o.getEmail(), o.getSitioWeb()),
                     e.getRequisitos(), e.getInfoInscripcion(), e.getPrecio(), e.getCupos(), e.getInscritos(),
                     e.getImagenPortada(),
-                    e.getFotos().stream().map(f -> new Foto(f.getUrl(), f.getDescripcion())).toList());
+                    fotos.stream().map(Foto::de).toList());
         }
     }
 

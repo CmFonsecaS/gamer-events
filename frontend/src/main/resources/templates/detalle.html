@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head(${evento.nombre})}"></head>
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${evento.nombre} + ' | Gamer Events'">Evento | Gamer Events</title>
+    <th:block th:replace="~{fragments :: recursos}"></th:block>
+</head>
 <body>
 <header th:replace="~{fragments :: cabecera}"></header>
 
@@ -19,7 +23,12 @@
         </div>
     </section>
 
-    <div class="contenedor detalle">
+    <div class="contenedor" th:if="${ok != null or error != null}">
+        <p th:if="${ok}" class="aviso aviso--ok" role="status" th:text="${ok}">Acción realizada.</p>
+        <p th:if="${error}" class="aviso aviso--error" role="alert" th:text="${error}">Error.</p>
+    </div>
+
+    <div class="contenedor detalle" th:with="c=${comunidad}">
         <div class="detalle__principal">
             <section class="panel">
                 <h2>Descripción</h2>
@@ -36,18 +45,146 @@
                 <p class="texto-largo" th:text="${e.infoInscripcion}">Información de inscripción</p>
             </section>
 
-            <section class="panel" th:unless="${#lists.isEmpty(e.fotos)}">
+            <section class="panel" id="fotos">
                 <h2>Fotografías</h2>
-                <div class="galeria">
-                    <figure th:each="f : ${e.fotos}" th:with="foto=${@urlSegura.imagen(f.url)}">
-                        <img th:src="@{${foto}}" th:alt="${f.descripcion}" loading="lazy">
-                        <figcaption th:text="${f.descripcion}">Descripción</figcaption>
+                <div class="galeria" th:unless="${#lists.isEmpty(e.fotos)}">
+                    <figure th:each="f : ${e.fotos}">
+                        <img th:if="${f.subida}" th:src="@{/eventos/{id}/fotos/{fid}(id=${e.id},fid=${f.id})}"
+                             th:alt="${f.descripcion}" loading="lazy">
+                        <img th:unless="${f.subida}" th:with="foto=${@urlSegura.imagen(f.url)}" th:src="@{${foto}}" th:alt="${f.descripcion}" loading="lazy">
+                        <figcaption>
+                            <span th:text="${f.descripcion}">Descripción</span>
+                            <small th:if="${f.autor}" th:text="'Subida por ' + ${f.autor}">Subida por</small>
+                        </figcaption>
                     </figure>
                 </div>
+                <p th:if="${#lists.isEmpty(e.fotos)}" class="subtitulo">Este evento aún no tiene fotos.</p>
+
+                <details class="aporte">
+                    <summary>📷 Agregar una foto</summary>
+                    <form th:action="@{/eventos/{id}/fotos(id=${e.id})}" method="post" enctype="multipart/form-data" class="formulario">
+                        <div class="campo">
+                            <label for="foto-archivo">Imagen (JPG o PNG, máximo 3 MB)</label>
+                            <input id="foto-archivo" type="file" name="archivo" accept="image/jpeg,image/png" required>
+                        </div>
+                        <div class="campo">
+                            <label for="foto-descripcion">Descripción</label>
+                            <input id="foto-descripcion" type="text" name="descripcion" maxlength="150" required
+                                   placeholder="Ej.: Final del torneo desde la galería">
+                        </div>
+                        <button type="submit" class="boton boton--primario">Subir foto</button>
+                    </form>
+                </details>
+            </section>
+
+            <section class="panel" id="videos">
+                <h2>Videos</h2>
+                <div class="videos" th:unless="${#lists.isEmpty(c.videos)}">
+                    <figure th:each="v : ${c.videos}" class="video">
+                        <iframe th:src="@{https://www.youtube-nocookie.com/embed/{vid}(vid=${v.youtubeId})}"
+                                th:title="${v.titulo}" loading="lazy"
+                                referrerpolicy="strict-origin-when-cross-origin"
+                                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+                                allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+                        <figcaption>
+                            <span th:text="${v.titulo}">Título</span>
+                            <small th:text="'Agregado por ' + ${v.autor}">Agregado por</small>
+                        </figcaption>
+                    </figure>
+                </div>
+                <p th:if="${#lists.isEmpty(c.videos)}" class="subtitulo">Este evento aún no tiene videos.</p>
+
+                <details class="aporte">
+                    <summary>🎬 Agregar un video de YouTube</summary>
+                    <form th:action="@{/eventos/{id}/videos(id=${e.id})}" method="post" class="formulario">
+                        <div class="campo">
+                            <label for="video-url">Enlace de YouTube</label>
+                            <input id="video-url" type="url" name="url" maxlength="200" required
+                                   placeholder="https://www.youtube.com/watch?v=...">
+                        </div>
+                        <div class="campo">
+                            <label for="video-titulo">Título</label>
+                            <input id="video-titulo" type="text" name="titulo" maxlength="100" required>
+                        </div>
+                        <button type="submit" class="boton boton--primario">Agregar video</button>
+                    </form>
+                </details>
+            </section>
+
+            <section class="panel" id="comentarios">
+                <h2>Comentarios <small class="contador" th:text="'(' + ${#lists.size(c.comentarios)} + ')'">(0)</small></h2>
+                <form th:action="@{/eventos/{id}/comentarios(id=${e.id})}" method="post" class="formulario">
+                    <div class="campo">
+                        <label for="comentario-texto">Escribe un comentario</label>
+                        <textarea id="comentario-texto" name="texto" rows="3" maxlength="500" required
+                                  placeholder="¿Vas a ir? ¿Qué te pareció?"></textarea>
+                    </div>
+                    <button type="submit" class="boton boton--primario">Publicar comentario</button>
+                </form>
+                <ul class="comentarios" th:unless="${#lists.isEmpty(c.comentarios)}">
+                    <li th:each="com : ${c.comentarios}" class="comentario">
+                        <div class="comentario__cabecera">
+                            <strong th:text="${com.autor}">Autor</strong>
+                            <time th:datetime="${com.fecha}" th:text="${#temporals.format(com.fecha, 'd MMM yyyy, HH:mm')}">fecha</time>
+                        </div>
+                        <p class="texto-largo" th:text="${com.texto}">Comentario</p>
+                        <form th:if="${com.puedeEliminar}" method="post"
+                              th:action="@{/eventos/{id}/comentarios/{cid}/eliminar(id=${e.id},cid=${com.id})}">
+                            <button type="submit" class="boton-texto">Eliminar</button>
+                        </form>
+                    </li>
+                </ul>
+                <p th:if="${#lists.isEmpty(c.comentarios)}" class="subtitulo">Sé el primero en comentar.</p>
             </section>
         </div>
 
         <aside class="detalle__lateral">
+            <section class="panel" id="valoracion" th:with="v=${c.valoracion}">
+                <h2>Valoración</h2>
+                <p class="valoracion__promedio" th:if="${v.total > 0}">
+                    <span class="estrellas" th:text="${#strings.repeat('★', v.estrellas())} + ${#strings.repeat('☆', 5 - v.estrellas())}">★★★★☆</span>
+                    <strong th:text="${#numbers.formatDecimal(v.promedio, 1, 1, 'COMMA')}">4,5</strong>
+                    <small th:text="'(' + ${v.total} + (${v.total == 1} ? ' valoración)' : ' valoraciones)')">(2 valoraciones)</small>
+                </p>
+                <p th:if="${v.total == 0}" class="subtitulo">Aún no tiene valoraciones.</p>
+                <form th:action="@{/eventos/{id}/valoracion(id=${e.id})}" method="post" class="formulario">
+                    <fieldset class="grupo-estrellas">
+                        <legend th:text="${v.miPuntaje != null} ? 'Tu valoración (puedes cambiarla)' : 'Valora este evento'">Valora este evento</legend>
+                        <div class="estrellas-input">
+                            <th:block th:each="n : ${#numbers.sequence(5, 1, -1)}">
+                                <label th:title="${n} + (${n == 1} ? ' estrella' : ' estrellas')">
+                                    <input type="radio" name="puntaje" th:value="${n}" th:checked="${v.miPuntaje == n}" required>
+                                    <span aria-hidden="true">★</span><span class="oculto" th:text="${n} + ' estrellas'">5 estrellas</span>
+                                </label>
+                            </th:block>
+                        </div>
+                    </fieldset>
+                    <button type="submit" class="boton boton--borde boton--bloque">Guardar valoración</button>
+                </form>
+            </section>
+
+            <section class="panel" id="compartir">
+                <h2>Compartir</h2>
+                <p class="subtitulo" th:text="${c.vecesCompartido == 1} ? 'Compartido 1 vez en Gamer Events.' : 'Compartido ' + ${c.vecesCompartido} + ' veces en Gamer Events.'">Compartido 0 veces.</p>
+                <form th:action="@{/eventos/{id}/compartir(id=${e.id})}" method="post" class="formulario">
+                    <div class="campo">
+                        <label for="compartir-mensaje">Mensaje para la comunidad (opcional)</label>
+                        <textarea id="compartir-mensaje" name="mensaje" rows="2" maxlength="280"
+                                  placeholder="¿Quién se anima a ir?"></textarea>
+                    </div>
+                    <button type="submit" class="boton boton--primario boton--bloque">Compartir en Gamer Events</button>
+                </form>
+                <p class="compartir__titulo">En redes sociales</p>
+                <div class="redes">
+                    <a th:each="r : ${redes}" th:href="${r.url}" th:text="${r.nombre}" class="red" th:classappend="${r.clase}"
+                       target="_blank" rel="noopener noreferrer">Red</a>
+                </div>
+                <div class="campo">
+                    <label for="enlace-evento">Enlace del evento</label>
+                    <input id="enlace-evento" type="text" th:value="${enlaceEvento}" readonly>
+                </div>
+            </section>
+
             <section class="panel ficha">
                 <h2>Datos del evento</h2>
                 <dl>

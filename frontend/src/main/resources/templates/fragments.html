@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:fragment="head(titulo)">
+<head>
     <meta charset="UTF-8">
+    <title>Fragmentos | Gamer Events</title>
+    <th:block th:fragment="recursos">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${titulo} + ' | Gamer Events'">Gamer Events</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/img/logo.svg}">
     <link rel="stylesheet" th:href="@{/css/estilos.css}">
+    </th:block>
 </head>
 <body>
 
@@ -18,6 +20,7 @@
         <nav class="nav" aria-label="Principal">
             <a th:href="@{/eventos}">Inicio</a>
             <a th:href="@{/eventos/buscar}">Buscar eventos</a>
+            <a sec:authorize="isAuthenticated()" th:href="@{/comunidad}">Comunidad</a>
             <a sec:authorize="isAnonymous()" th:href="@{/login}" class="boton boton--borde">Iniciar sesión</a>
             <div sec:authorize="isAuthenticated()" class="nav__usuario">
                 <span class="nav__saludo">Hola, <strong sec:authentication="principal.nombre">Jugador</strong></span>

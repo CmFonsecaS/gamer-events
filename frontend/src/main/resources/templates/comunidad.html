@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Comunidad' + ' | Gamer Events'">Comunidad | Gamer Events</title>
+    <th:block th:replace="~{fragments :: recursos}"></th:block>
+</head>
+<body>
+<header th:replace="~{fragments :: cabecera}"></header>
+
+<main class="contenedor seccion">
+    <h1>Muro de la <span class="neon">comunidad</span></h1>
+    <p class="subtitulo">Eventos que los jugadores compartieron recientemente.</p>
+
+    <ul class="muro" th:unless="${#lists.isEmpty(compartidos)}">
+        <li th:each="m : ${compartidos}" class="muro__item panel">
+            <a th:href="@{/eventos/{id}(id=${m.eventoId})}" class="muro__evento">
+                <img th:with="portada=${@urlSegura.imagen(m.imagenPortada)}" th:src="@{${portada}}" alt="" loading="lazy">
+                <span>
+                    <small th:text="${m.videojuego}">Juego</small>
+                    <strong th:text="${m.evento}">Evento</strong>
+                </span>
+            </a>
+            <div class="muro__texto">
+                <p class="muro__autor"><strong th:text="${m.autor}">Autor</strong> compartió este evento
+                    <time th:datetime="${m.fecha}" th:text="${#temporals.format(m.fecha, 'd MMM yyyy, HH:mm')}">fecha</time></p>
+                <p th:if="${m.mensaje}" class="texto-largo" th:text="${m.mensaje}">Mensaje</p>
+            </div>
+        </li>
+    </ul>
+    <p th:if="${#lists.isEmpty(compartidos)}" class="vacio">Todavía nadie ha compartido eventos. ¡Sé el primero desde el detalle de un evento!</p>
+</main>
+
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

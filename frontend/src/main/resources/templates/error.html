@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Error')}"></head>
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Error' + ' | Gamer Events'">Error | Gamer Events</title>
+    <th:block th:replace="~{fragments :: recursos}"></th:block>
+</head>
 <body>
 <header th:replace="~{fragments :: cabecera}"></header>
 

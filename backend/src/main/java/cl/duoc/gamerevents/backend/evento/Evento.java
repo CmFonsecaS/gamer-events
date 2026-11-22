@@ -1,8 +1,6 @@
 package cl.duoc.gamerevents.backend.evento;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -14,8 +12,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderBy;
 
 @Entity
 public class Evento {
@@ -77,10 +73,6 @@ public class Evento {
     @Column(name = "fecha_publicacion")
     private LocalDateTime fechaPublicacion;
 
-    @OneToMany(mappedBy = "evento", fetch = FetchType.LAZY)
-    @OrderBy("orden ASC")
-    private List<EventoFoto> fotos = new ArrayList<>();
-
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
     public String getResumen() { return resumen; }
@@ -102,5 +94,4 @@ public class Evento {
     public int getInscritos() { return inscritos; }
     public String getImagenPortada() { return imagenPortada; }
     public LocalDateTime getFechaPublicacion() { return fechaPublicacion; }
-    public List<EventoFoto> getFotos() { return fotos; }
 }

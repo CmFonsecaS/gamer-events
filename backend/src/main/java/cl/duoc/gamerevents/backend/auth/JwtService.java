@@ -17,8 +17,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class JwtService {
 
-    /** Permiso que exigen las API privadas de eventos. */
+    /** Permiso para consultar las API privadas (detalle, comunidad, fotos). */
     public static final String SCOPE_EVENTOS = "eventos.leer";
+    /** Permiso para aportar contenido: fotos, videos, comentarios, valoraciones y compartidos. */
+    public static final String SCOPE_COMUNIDAD = "comunidad.escribir";
 
     private final JwtEncoder encoder;
     private final String issuer;
@@ -40,7 +42,7 @@ public class JwtService {
                 .id(UUID.randomUUID().toString())
                 .issuedAt(ahora)
                 .expiresAt(ahora.plus(duracion))
-                .claim("scope", SCOPE_EVENTOS)
+                .claim("scope", SCOPE_EVENTOS + " " + SCOPE_COMUNIDAD)
                 .claim("roles", List.of(usuario.getRol()))
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();

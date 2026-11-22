@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head th:replace="~{fragments :: head('Inicio')}"></head>
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Inicio' + ' | Gamer Events'">Inicio | Gamer Events</title>
+    <th:block th:replace="~{fragments :: recursos}"></th:block>
+</head>
 <body>
 <header th:replace="~{fragments :: cabecera}"></header>
 

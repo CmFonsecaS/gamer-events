@@ -7,7 +7,6 @@ import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -18,8 +17,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import com.jayway.jsonpath.JsonPath;
+
+import jakarta.servlet.http.Cookie;
 
 /**
  * Pruebas de integración contra la base MySQL local (Docker debe estar levantado).
@@ -30,6 +34,19 @@ class ApiSeguridadTests {
 
     @Autowired
     MockMvc mvc;
+
+    // Las peticiones que cambian datos llevan token CSRF; las pruebas que verifican su ausencia
+    // usan MockMvcRequestBuilders directamente.
+    // Se envía igual que el frontend: el mismo valor en la cookie XSRF-TOKEN y en el encabezado.
+    private static final RequestPostProcessor CSRF = r -> {
+        r.setCookies(new Cookie("XSRF-TOKEN", "token-csrf-de-prueba"));
+        r.addHeader("X-XSRF-TOKEN", "token-csrf-de-prueba");
+        return r;
+    };
+
+    private static MockHttpServletRequestBuilder post(String url, Object... vars) {
+        return MockMvcRequestBuilders.post(url, vars).with(CSRF);
+    }
 
     private String login(String user, String pass) throws Exception {
         String body = mvc.perform(post("/login").contentType(MediaType.APPLICATION_JSON)
@@ -126,7 +143,10 @@ class ApiSeguridadTests {
     @Test
     void rutasNoDeclaradasSeRechazan() throws Exception {
         mvc.perform(get("/api/usuarios")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/publico/eventos")).andExpect(status().isUnauthorized());
+        // Sin JWT ni token CSRF, una petición que cambia datos se rechaza antes de llegar a la API.
+        mvc.perform(MockMvcRequestBuilders.post("/api/publico/eventos")).andExpect(status().isForbidden());
+        mvc.perform(MockMvcRequestBuilders.post("/api/eventos/1/comentarios").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"texto\":\"x\"}")).andExpect(status().isForbidden());
     }
 
     // ---------- Login ----------
@@ -152,6 +172,28 @@ class ApiSeguridadTests {
         }
         mvc.perform(post("/login").contentType(MediaType.APPLICATION_JSON).content(malo))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void loginSinTokenCsrfSeRechaza() throws Exception {
+        mvc.perform(MockMvcRequestBuilders.post("/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"jugador1\",\"password\":\"Gamer#2026\"}"))
+                .andExpect(status().isForbidden());
+        // Cookie y encabezado con valores distintos: también se rechaza.
+        mvc.perform(MockMvcRequestBuilders.post("/login").contentType(MediaType.APPLICATION_JSON)
+                        .cookie(new Cookie("XSRF-TOKEN", "abc"))
+                        .header("X-XSRF-TOKEN", "xyz")
+                        .content("{\"username\":\"jugador1\",\"password\":\"Gamer#2026\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void loginConCookieYEncabezadoCsrfIgualesFunciona() throws Exception {
+        mvc.perform(MockMvcRequestBuilders.post("/login").contentType(MediaType.APPLICATION_JSON)
+                        .cookie(new Cookie("XSRF-TOKEN", "valor-aleatorio"))
+                        .header("X-XSRF-TOKEN", "valor-aleatorio")
+                        .content("{\"username\":\"jugador1\",\"password\":\"Gamer#2026\"}"))
+                .andExpect(status().isOk());
     }
 
     // ---------- Login por formulario (user / encryptedPass) ----------

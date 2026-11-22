@@ -12,9 +12,16 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.validation.BindException;
 
+import cl.duoc.gamerevents.backend.comunidad.LimiteAlcanzadoException;
+import cl.duoc.gamerevents.backend.comunidad.NoEncontradoException;
+import cl.duoc.gamerevents.backend.comunidad.SinPermisoException;
+import cl.duoc.gamerevents.backend.comunidad.SolicitudInvalidaException;
 import jakarta.validation.ConstraintViolationException;
 
 /**
@@ -27,9 +34,36 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler({BindException.class, HandlerMethodValidationException.class,
             ConstraintViolationException.class, MethodArgumentTypeMismatchException.class,
-            HttpMessageNotReadableException.class, MissingServletRequestParameterException.class})
+            HttpMessageNotReadableException.class, MissingServletRequestParameterException.class,
+            MissingServletRequestPartException.class, MultipartException.class})
     public ProblemDetail solicitudInvalida(Exception ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Parámetros de la solicitud no válidos.");
+    }
+
+    /** Mensajes de validación redactados por la aplicación (no contienen datos internos). */
+    @ExceptionHandler(SolicitudInvalidaException.class)
+    public ProblemDetail reglaNoCumplida(SolicitudInvalidaException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail archivoMuyGrande(MaxUploadSizeExceededException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, "La imagen supera el tamaño máximo de 3 MB.");
+    }
+
+    @ExceptionHandler(LimiteAlcanzadoException.class)
+    public ProblemDetail limite(LimiteAlcanzadoException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(SinPermisoException.class)
+    public ProblemDetail sinPermiso(SinPermisoException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    @ExceptionHandler(NoEncontradoException.class)
+    public ProblemDetail noExiste(NoEncontradoException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "Recurso no encontrado.");
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

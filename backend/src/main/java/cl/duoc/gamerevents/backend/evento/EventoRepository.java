@@ -17,7 +17,7 @@ public interface EventoRepository extends JpaRepository<Evento, Long>, JpaSpecif
     @EntityGraph(attributePaths = {"videojuego", "categoria"})
     List<Evento> findAllByOrderByInscritosDesc(Pageable pageable);
 
-    @EntityGraph(attributePaths = {"videojuego", "categoria", "organizador", "fotos"})
+    @EntityGraph(attributePaths = {"videojuego", "categoria", "organizador"})
     Optional<Evento> findWithDetalleById(Long id);
 
     @Query("select distinct e.pais from Evento e order by e.pais")

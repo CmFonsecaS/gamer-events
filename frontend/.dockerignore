@@ -1,0 +1,6 @@
+target/
+.sonar/
+.env
+*.iml
+.idea/
+.vscode/

@@ -1,7 +1,9 @@
 package cl.duoc.gamerevents.frontend.api;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /** Datos que entrega la API del backend (mismos nombres de campos que sus DTO). */
 public final class ApiModels {
@@ -28,7 +30,8 @@ public final class ApiModels {
             int inscritos, String imagenPortada) {
     }
 
-    public record Foto(String url, String descripcion) {
+    /** Foto del evento: las subidas por usuarios traen url null y se muestran desde /eventos/{id}/fotos/{fotoId}. */
+    public record Foto(Long id, String url, String descripcion, String autor, boolean subida) {
     }
 
     public record Organizador(String nombre, String email, String sitioWeb) {
@@ -52,5 +55,61 @@ public final class ApiModels {
 
     public record Filtros(List<Opcion> videojuegos, List<Opcion> categorias, List<String> paises,
             List<String> ciudades, List<String> modalidades) {
+    }
+
+    // ---------- Comunidad ----------
+
+    public record Comentario(Long id, String autor, String texto, LocalDateTime fecha, boolean puedeEliminar) {
+    }
+
+    public record Video(Long id, String youtubeId, String titulo, String autor) {
+    }
+
+    public record Valoracion(Double promedio, long total, Integer miPuntaje) {
+
+        /** Estrellas llenas para mostrar el promedio (redondeado al entero más cercano). */
+        public int estrellas() {
+            return promedio == null ? 0 : (int) Math.round(promedio);
+        }
+    }
+
+    public record ComunidadEvento(List<Comentario> comentarios, List<Video> videos, Valoracion valoracion,
+            long vecesCompartido) {
+    }
+
+    public record Compartido(Long id, Long eventoId, String evento, String videojuego, String imagenPortada,
+            String autor, String mensaje, LocalDateTime fecha) {
+    }
+
+    public record NuevoComentario(String texto) {
+    }
+
+    public record NuevaValoracion(int puntaje) {
+    }
+
+    public record NuevoVideo(String url, String titulo) {
+    }
+
+    public record NuevoCompartido(String mensaje) {
+    }
+
+    /** Imagen descargada del backend. */
+    public record Imagen(byte[] contenido, String tipo) {
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Imagen i && Arrays.equals(contenido, i.contenido) && Objects.equals(tipo, i.tipo);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Arrays.hashCode(contenido) + Objects.hashCode(tipo);
+        }
+
+        /** No imprime los bytes de la imagen, solo su tamaño. */
+        @Override
+        public String toString() {
+            return "Imagen[tipo=" + tipo + ", bytes=" + (contenido == null ? 0 : contenido.length) + "]";
+        }
     }
 }

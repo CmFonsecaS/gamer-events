@@ -7,10 +7,13 @@ USE gamer_events;
 SET NAMES utf8mb4;
 
 -- Usuarios de prueba:
---   jugador1 / Gamer#2026      jugador2 / Duoc#Seguro26
+--   jugador1 / Gamer#2026      jugador2 / Duoc#Seguro26      jugador3 / Arena#Pixel26
+--   moderador / Mod#Gamer2026  (rol ADMIN: puede eliminar comentarios de cualquier usuario)
 INSERT INTO usuario (username, password_hash, nombre, rol, activo) VALUES
   ('jugador1', '$2a$12$Yq/T10c74EtHkU./UsWy9eXJ.Bfwnqvm2ZCIez.6zax.clpTH7XJ2', 'Jugador Uno', 'USER', TRUE),
-  ('jugador2', '$2a$12$nfWiF65BaYnDRKIWrOr5x.97uYzELtSxn5hkoF/2sKdVxD0TqM4T6', 'Jugador Dos', 'USER', TRUE);
+  ('jugador2', '$2a$12$nfWiF65BaYnDRKIWrOr5x.97uYzELtSxn5hkoF/2sKdVxD0TqM4T6', 'Jugador Dos', 'USER', TRUE),
+  ('jugador3', '$2a$12$CHJMgoiLhZ.lJy2qUEak7OVHF7AtMcepXt2HRvS3/XBcXkwjj30Ym', 'Jugador Tres', 'USER', TRUE),
+  ('moderador', '$2a$12$SUVeSOIoGQuVv56/CmEjYO1Uy0VbyeJqnsxH6gJYXxalhX8LA2z3q', 'Moderador Gamer Events', 'ADMIN', TRUE);
 
 INSERT INTO categoria (nombre) VALUES ('Torneo'), ('LAN Party'), ('Convención'), ('Meetup'), ('Taller'), ('Maratón benéfica');
 
@@ -107,3 +110,16 @@ INSERT INTO banner (titulo, texto, imagen, activo, orden) VALUES
   ('HyperByte Store', '20% de descuento en periféricos con el código GAMEREVENTS', '/img/banners/hyperbyte.svg', TRUE, 1),
   ('NovaNet Fibra Gamer', 'Ping bajo y 1 Gbps simétrico para tus torneos online', '/img/banners/novanet.svg', TRUE, 2),
   ('Pixel Fest 2026', 'Entradas a la venta: 18 al 20 de diciembre en Santiago', '/img/banners/pixelfest.svg', TRUE, 3);
+
+-- Comentarios, valoraciones y publicaciones compartidas de ejemplo.
+INSERT INTO comentario (evento_id, usuario_id, texto, fecha_creacion) VALUES
+  (1, 1, 'El año pasado la organización fue impecable. ¡Este año vamos con todo el equipo!', '2026-11-10 18:20:00'),
+  (1, 2, '¿Alguien sabe si habrá zona de práctica antes de las partidas?', '2026-11-11 09:45:00'),
+  (5, 3, 'La zona retro de Pixel Fest es lo mejor. Recomendado para ir en familia.', '2026-11-12 20:10:00');
+
+INSERT INTO valoracion (evento_id, usuario_id, puntaje) VALUES
+  (1, 1, 5), (1, 2, 4), (5, 3, 5), (5, 1, 4), (2, 2, 3);
+
+INSERT INTO compartido (evento_id, usuario_id, mensaje, fecha_creacion) VALUES
+  (5, 1, '¿Quién se anima a ir el sábado? Yo voy por la zona indie.', '2026-11-13 12:00:00'),
+  (1, 2, 'Buscamos un quinto jugador para la Copa Andes.', '2026-11-14 16:30:00');

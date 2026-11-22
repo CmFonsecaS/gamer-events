@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: head('Buscar eventos')}"></head>
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Buscar eventos' + ' | Gamer Events'">Buscar eventos | Gamer Events</title>
+    <th:block th:replace="~{fragments :: recursos}"></th:block>
+</head>
 <body>
 <header th:replace="~{fragments :: cabecera}"></header>
 

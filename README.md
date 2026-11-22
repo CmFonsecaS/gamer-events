@@ -1,13 +1,14 @@
-# Gamer Events — ISY2202 Semana 3
+# Gamer Events — ISY2202
 
 Sitio web de eventos gamer con Spring Boot, Spring Security, Thymeleaf, JWT y MySQL (Docker).
-Proyecto académico con ejecución local (MySQL en Docker).
+Proyecto académico con ejecución local (MySQL en Docker). Análisis estático de código con SonarQube
+Community Build.
 
 ## Arquitectura
 
 ```
 Navegador ──HTTP──> Frontend (Spring Boot + Thymeleaf + Spring Security)  :8090
-                         │  login y llamadas con JWT (Authorization: Bearer)
+                         │  login y llamadas con JWT (Authorization: Bearer) + token CSRF
                          ▼
                     Backend (Spring Boot API REST + Spring Security + JWT) :8091
                          │  JPA (consultas parametrizadas)
@@ -18,27 +19,55 @@ Navegador ──HTTP──> Frontend (Spring Boot + Thymeleaf + Spring Security)
 | Carpeta | Contenido |
 |---|---|
 | `frontend/` | Páginas Thymeleaf, CSS, controladores MVC, login contra el backend |
-| `backend/` | API REST, login con BCrypt, emisión y validación de JWT |
-| `database/` | `01_schema.sql` (creación), `02_datos.sql` (inserción), `03_usuario_app.sh` (usuario de solo lectura) |
+| `backend/` | API REST, login con BCrypt, emisión y validación de JWT, comunidad (fotos, videos, comentarios, valoraciones, compartidos) |
+| `database/` | `01_schema.sql` (creación), `02_datos.sql` (inserción), `03_usuario_app.sh` (usuario de la aplicación con privilegios mínimos) |
 | `docker-compose.yml` | Base de datos MySQL |
+
+## Funcionalidades
+
+| Funcionalidad | Acceso |
+|---|---|
+| Inicio: eventos recientes, populares y banners | Pública |
+| Búsqueda por nombre, videojuego, categoría, país/ciudad, fecha y modalidad | Pública |
+| Detalle del evento | Privada |
+| Agregar fotos (JPG/PNG hasta 3 MB) y videos de YouTube a los eventos | Privada |
+| Compartir eventos en el muro de la comunidad del sitio y en redes sociales (WhatsApp, X, Facebook, LinkedIn, Telegram) | Privada |
+| Comentar eventos (el autor o un moderador pueden eliminar el comentario) y valorarlos de 1 a 5 estrellas | Privada |
 
 ## Rutas
 
 | Ruta | Acceso | Función |
 |---|---|---|
-| `http://localhost:8090/eventos` (también `/` y `/home`) | Pública | Inicio: eventos recientes, populares y banners |
-| `http://localhost:8090/eventos/buscar` | Pública | Búsqueda por nombre, videojuego, categoría, país/ciudad, fecha y modalidad |
-| `http://localhost:8090/eventos/{id}` | Privada (rol USER o ADMIN) | Detalle del evento |
-| `POST http://localhost:8091/login` | Pública | API de login, devuelve JWT. Acepta JSON (`username`, `password`) o formulario (`user`, `encryptedPass`) |
+| `http://localhost:8090/eventos` (también `/` y `/home`) | Pública | Inicio |
+| `http://localhost:8090/eventos/buscar` | Pública | Búsqueda |
+| `http://localhost:8090/eventos/{id}` | Privada (rol USER o ADMIN) | Detalle con fotos, videos, comentarios, valoración y compartir |
+| `POST http://localhost:8090/eventos/{id}/fotos` · `/videos` · `/comentarios` · `/comentarios/{cid}/eliminar` · `/valoracion` · `/compartir` | Privada + CSRF | Acciones de comunidad |
+| `http://localhost:8090/comunidad` | Privada | Muro de eventos compartidos |
+| `POST http://localhost:8091/login` | Pública + CSRF | API de login, devuelve JWT. Acepta JSON (`username`, `password`) o formulario (`user`, `encryptedPass`) |
 | `GET http://localhost:8091/api/publico/**` | Pública | API de inicio, filtros y búsqueda |
-| `GET http://localhost:8091/api/eventos/{id}` | Privada (JWT) | API de detalle |
+| `GET http://localhost:8091/api/eventos/{id}` · `/api/eventos/{id}/comunidad` · `/api/eventos/{id}/fotos/{fotoId}` · `/api/comunidad/compartidos` | Privada (JWT, permiso `eventos.leer`) | Detalle y comunidad |
+| `POST /api/eventos/{id}/fotos` · `/videos` · `/comentarios` · `/compartidos`, `PUT /api/eventos/{id}/valoracion`, `DELETE /api/eventos/{id}/comentarios/{cid}` | Privada (JWT, permiso `comunidad.escribir`) + CSRF | Acciones de comunidad |
+
+### Token CSRF en la API
+
+Toda petición a la API que cambia datos (incluido el login) debe enviar el mismo valor aleatorio en la
+cookie `XSRF-TOKEN` y en el encabezado `X-XSRF-TOKEN` (patrón *double-submit cookie*). El frontend lo
+hace automáticamente. Ejemplo con curl:
+
+```bash
+curl -X POST http://localhost:8091/login -H "Content-Type: application/json" \
+     -b "XSRF-TOKEN=valor-aleatorio" -H "X-XSRF-TOKEN: valor-aleatorio" \
+     -d '{"username":"jugador1","password":"Gamer#2026"}'
+```
 
 ## Usuarios de prueba
 
-| Usuario | Contraseña |
-|---|---|
-| `jugador1` | `Gamer#2026` |
-| `jugador2` | `Duoc#Seguro26` |
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| `jugador1` | `Gamer#2026` | USER |
+| `jugador2` | `Duoc#Seguro26` | USER |
+| `jugador3` | `Arena#Pixel26` | USER |
+| `moderador` | `Mod#Gamer2026` | ADMIN (puede eliminar cualquier comentario) |
 
 En la base solo se guarda el hash BCrypt. Tras 5 intentos fallidos el usuario queda bloqueado 5 minutos.
 
@@ -59,6 +88,11 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.10.7-hotspot"
    cd C:\Proyectos\gamer-events
    docker compose up -d
    ```
+   Si el volumen se creó con una versión anterior del esquema, recrearlo para que se ejecuten los
+   scripts nuevos (se pierden los datos agregados por los usuarios):
+   ```powershell
+   docker compose down -v; docker compose up -d
+   ```
 3. Backend (en una terminal):
    ```powershell
    cd C:\Proyectos\gamer-events\backend
@@ -74,6 +108,38 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.10.7-hotspot"
 ## Pruebas automáticas
 
 ```powershell
-cd backend;  .\mvnw.cmd test   # 14 pruebas (requiere MySQL levantado)
-cd frontend; .\mvnw.cmd test   # 20 pruebas (backend simulado)
+cd backend;  .\mvnw.cmd test   # 45 pruebas (requiere MySQL levantado)
+cd frontend; .\mvnw.cmd test   # 34 pruebas (backend simulado)
 ```
+
+## Análisis estático con SonarQube
+
+1. Levantar SonarQube Community Build (puerto 9000, solo en el propio equipo):
+   ```powershell
+   docker run -d --name gamer-events-sonarqube -p 127.0.0.1:9000:9000 `
+     -v gamer-events-sonar-data:/opt/sonarqube/data -v gamer-events-sonar-ext:/opt/sonarqube/extensions `
+     sonarqube:community
+   ```
+2. Entrar a `http://localhost:9000`, cambiar la clave inicial de `admin` y generar un token de análisis
+   (My Account → Security). Guardarlo en `.env` como `SONAR_TOKEN`.
+3. Analizar cada proyecto (incluye Java, plantillas HTML, CSS y configuración):
+   ```powershell
+   cd backend   # y luego frontend
+   .\mvnw.cmd -DskipTests compile org.sonarsource.scanner.maven:sonar-maven-plugin:sonar `
+     "-Dsonar.host.url=http://localhost:9000" "-Dsonar.token=$env:SONAR_TOKEN" `
+     "-Dsonar.projectKey=gamer-events-backend" "-Dsonar.sources=pom.xml,src/main/java,src/main/resources"
+   ```
+
+## Publicación en una máquina virtual (AWS EC2)
+
+Todo corre en una sola instancia EC2 (Ubuntu 24.04, t3.medium) con Docker Compose
+(`docker-compose.aws.yml`). Solo el frontend se publica, en el puerto 80. El backend y MySQL quedan en
+la red interna de Docker. El sitio queda en `http://IP-PUBLICA/eventos`.
+
+1. En el equipo local, empaquetar el código: `powershell -ExecutionPolicy Bypass -File aws\empaquetar.ps1`.
+2. Copiarlo a la instancia: `scp -i labsuser.pem gamer-events.tar.gz ubuntu@IP-PUBLICA:~`.
+3. En la instancia: `mkdir gamer-events && tar -xzf gamer-events.tar.gz -C gamer-events && bash gamer-events/aws/instalar-en-ec2.sh`.
+
+El script instala Docker y crea un `.env` con claves aleatorias propias del servidor. Luego construye
+las imágenes, levanta los contenedores y muestra el link. Para publicar una versión nueva, repetir los
+tres pasos; el `.env` y los datos se conservan.

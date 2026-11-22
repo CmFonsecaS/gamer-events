@@ -34,6 +34,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import cl.duoc.gamerevents.frontend.api.ApiModels.Banner;
+import cl.duoc.gamerevents.frontend.api.ApiModels.ComunidadEvento;
 import cl.duoc.gamerevents.frontend.api.ApiModels.EventoDetalle;
 import cl.duoc.gamerevents.frontend.api.ApiModels.EventoResumen;
 import cl.duoc.gamerevents.frontend.api.ApiModels.Filtros;
@@ -42,6 +43,7 @@ import cl.duoc.gamerevents.frontend.api.ApiModels.Inicio;
 import cl.duoc.gamerevents.frontend.api.ApiModels.LoginResponse;
 import cl.duoc.gamerevents.frontend.api.ApiModels.Opcion;
 import cl.duoc.gamerevents.frontend.api.ApiModels.Organizador;
+import cl.duoc.gamerevents.frontend.api.ApiModels.Valoracion;
 import cl.duoc.gamerevents.frontend.api.BackendClient;
 import cl.duoc.gamerevents.frontend.api.SesionExpiradaException;
 import cl.duoc.gamerevents.frontend.auth.UsuarioSesion;
@@ -72,7 +74,7 @@ class WebSeguridadTests {
                 "ONLINE", FECHA, FECHA.plusHours(8), "Chile", "Santiago", null, enlace,
                 new Organizador("Org", "org@example.com", "https://example.com"), "Requisitos", "Inscripción",
                 0, 100, 40, "/img/eventos/copa-andes-valorant.svg",
-                List.of(new Foto("/img/eventos/copa-andes-valorant-1.svg", "Foto 1")));
+                List.of(new Foto(10L, "/img/eventos/copa-andes-valorant-1.svg", "Foto 1", null, false)));
     }
 
     private static UsernamePasswordAuthenticationToken usuario(Instant expira) {
@@ -89,6 +91,8 @@ class WebSeguridadTests {
                 List.of(new Opcion(1L, "Torneo")), List.of("Chile"), List.of("Santiago"),
                 List.of("PRESENCIAL", "ONLINE")));
         when(backend.buscar(any())).thenReturn(new EventoResumen[] {resumen("Copa Andes Valorant")});
+        when(backend.comunidad(anyLong(), anyString())).thenReturn(new ComunidadEvento(List.of(), List.of(),
+                new Valoracion(null, 0, null), 0));
     }
 
     // ---------- Rutas públicas ----------

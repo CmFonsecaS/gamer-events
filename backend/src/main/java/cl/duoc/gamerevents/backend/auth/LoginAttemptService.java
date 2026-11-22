@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -25,6 +26,7 @@ public class LoginAttemptService {
     private final Map<String, Estado> estados = new ConcurrentHashMap<>();
     private final Clock clock;
 
+    @Autowired
     public LoginAttemptService() {
         this(Clock.systemUTC());
     }
