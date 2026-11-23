@@ -84,15 +84,20 @@
                         <iframe th:src="@{https://www.youtube-nocookie.com/embed/{vid}(vid=${v.youtubeId})}"
                                 th:title="${v.titulo}" loading="lazy"
                                 referrerpolicy="strict-origin-when-cross-origin"
-                                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+                                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
                                 allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
                         <figcaption>
                             <span th:text="${v.titulo}">Título</span>
                             <small th:text="'Agregado por ' + ${v.autor}">Agregado por</small>
+                            <a class="video__enlace" target="_blank" rel="noopener noreferrer"
+                               th:href="@{https://www.youtube.com/watch(v=${v.youtubeId})}">Ver en YouTube ↗</a>
                         </figcaption>
                     </figure>
                 </div>
                 <p th:if="${#lists.isEmpty(c.videos)}" class="subtitulo">Este evento aún no tiene videos.</p>
+                <p th:unless="${#lists.isEmpty(c.videos)}" class="nota">Algunos videos solo se pueden ver en
+                    YouTube porque su autor no permite reproducirlos en otros sitios. En ese caso, usa
+                    «Ver en YouTube».</p>
 
                 <details class="aporte">
                     <summary>🎬 Agregar un video de YouTube</summary>

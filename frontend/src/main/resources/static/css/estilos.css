@@ -195,6 +195,8 @@ textarea:focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px;
 .video { margin: 0; }
 .video iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #000; }
 .video figcaption { font-size: .9rem; margin-top: 4px; }
+.video__enlace { display: inline-block; margin-top: 2px; font-size: .82rem; color: var(--cian); }
+.nota { color: var(--texto-2); font-size: .82rem; margin: 8px 0 0; }
 .comentarios { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
 .comentario { border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; background: var(--fondo-2); }
 .comentario__cabecera { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
