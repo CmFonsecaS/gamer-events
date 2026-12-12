@@ -12,3 +12,5 @@
 gamer-events.tar.gz
 # Archivos de extensiones del editor
 .github/modernize/
+# Credenciales de prueba para la demostración con curl
+login.json

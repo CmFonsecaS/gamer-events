@@ -18,7 +18,7 @@ public class UrlSegura {
 
     /** Solo se aceptan imágenes servidas por este mismo sitio. */
     public String imagen(String ruta) {
-        return ruta != null && IMAGEN_LOCAL.matcher(ruta).matches() && !ruta.contains("..") ? ruta : IMAGEN_POR_DEFECTO;
+        return ruta != null && IMAGEN_LOCAL.matcher(ruta).matches() ? ruta : IMAGEN_POR_DEFECTO;
     }
 
     /** Solo enlaces http/https bien formados; cualquier otro valor se descarta. */

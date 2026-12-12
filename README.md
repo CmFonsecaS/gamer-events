@@ -105,12 +105,23 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.10.7-hotspot"
    ```
 5. Abrir `http://localhost:8090/eventos`.
 
-## Pruebas automáticas
+## Pruebas automáticas y cobertura
+
+Cada clase tiene su clase de prueba (`NombreDeLaClaseTests`). Se usan JUnit 5, Mockito, MockMvc y
+Spring Security Test. La cobertura se mide con JaCoCo.
 
 ```powershell
-cd backend;  .\mvnw.cmd test   # 45 pruebas (requiere MySQL levantado)
-cd frontend; .\mvnw.cmd test   # 34 pruebas (backend simulado)
+cd backend;  .\mvnw.cmd clean verify   # 202 pruebas (requiere MySQL levantado)
+cd frontend; .\mvnw.cmd clean verify   # 152 pruebas (backend simulado)
 ```
+
+El informe queda en `target/site/jacoco/index.html` de cada carpeta. `verify` falla si la cobertura de
+instrucciones o de ramas baja del 90 %.
+
+| Capa | Instrucciones | Ramas |
+|---|---|---|
+| Backend | 99,4 % | 97,1 % |
+| Frontend | 100 % | 98,5 % |
 
 ## Análisis estático con SonarQube
 

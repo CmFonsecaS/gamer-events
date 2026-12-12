@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Optional;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -33,5 +34,16 @@ class YoutubeUrlTests {
         "https://www.youtube.com/channel/dQw4w9WgXcQ", "data:text/html,<script>alert(1)</script>"})
     void rechazaCualquierOtraUrl(String url) {
         assertTrue(YoutubeUrl.extraerId(url).isEmpty());
+    }
+
+    @Test
+    void rechazaValoresNulosLargosMalFormadosOSinVideo() {
+        assertTrue(YoutubeUrl.extraerId(null).isEmpty());
+        assertTrue(YoutubeUrl.extraerId("https://youtu.be/" + "a".repeat(200)).isEmpty());
+        assertTrue(YoutubeUrl.extraerId("https://youtu.be/con espacio").isEmpty());
+        assertTrue(YoutubeUrl.extraerId("https://youtu.be").isEmpty());
+        assertTrue(YoutubeUrl.extraerId("https://www.youtube.com/watch").isEmpty());
+        assertTrue(YoutubeUrl.extraerId("https://www.youtube.com/watch?sinvalor&t=30").isEmpty());
+        assertTrue(YoutubeUrl.extraerId("https:opaca").isEmpty());
     }
 }
