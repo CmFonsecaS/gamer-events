@@ -18,7 +18,7 @@ class HomeControllerTests {
     @Test
     void muestraLosDatosDelBackend() {
         BackendClient backend = mock(BackendClient.class);
-        Inicio inicio = new Inicio(List.of(), List.of(), List.of());
+        Inicio inicio = new Inicio(List.of(), List.of(), List.of(), List.of());
         when(backend.inicio()).thenReturn(inicio);
         var model = new ExtendedModelMap();
         assertEquals("index", new HomeController(backend).inicio(model));

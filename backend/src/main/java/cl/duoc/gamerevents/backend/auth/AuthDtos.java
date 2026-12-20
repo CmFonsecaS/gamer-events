@@ -9,7 +9,7 @@ public final class AuthDtos {
     }
 
     public record LoginRequest(
-            @NotBlank @Size(max = 50) String username,
+            @NotBlank @Size(max = 120) String username,
             @NotBlank @Size(max = 100) String password) {
 
         /** Evita que la contraseña aparezca si el objeto se imprime en un log. */
@@ -19,6 +19,21 @@ public final class AuthDtos {
         }
     }
 
-    public record LoginResponse(String token, String tipo, long expiraEnSegundos, String nombre, String rol) {
+    /** JWT para llamar a la API y token de renovación (de un solo uso) para obtener el siguiente. */
+    public record LoginResponse(String token, String tipo, long expiraEnSegundos, String username, String nombre,
+            String rol, String refreshToken) {
+
+        @Override
+        public String toString() {
+            return "LoginResponse[username=" + username + ", rol=" + rol + ", token=****, refreshToken=****]";
+        }
+    }
+
+    public record TokenRenovacion(@NotBlank @Size(max = 200) String refreshToken) {
+
+        @Override
+        public String toString() {
+            return "TokenRenovacion[****]";
+        }
     }
 }

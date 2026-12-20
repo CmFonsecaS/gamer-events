@@ -18,7 +18,7 @@ class ApiModelsTests {
     @Test
     void niLaContrasenaNiElTokenAparecenAlImprimir() {
         assertFalse(new LoginRequest("jugador1", "Secreta#1").toString().contains("Secreta#1"));
-        assertFalse(new LoginResponse("jwt-secreto", "Bearer", 1800, "Ana", "USER").toString().contains("jwt-secreto"));
+        assertFalse(new LoginResponse("jwt-secreto", "Bearer", 1800, "ana", "Ana", "USER", "r").toString().contains("jwt-secreto"));
     }
 
     /** El redondeo es simétrico: 2,4 baja a 2 y 2,5 sube a 3. Sin votos no hay estrellas. */
@@ -36,7 +36,8 @@ class ApiModelsTests {
         assertEquals(a.hashCode(), igual.hashCode());
         assertNotEquals(a, new Imagen(new byte[] {9}, "image/png"));
         assertNotEquals(a, new Imagen(new byte[] {1, 2}, "image/jpeg"));
-        assertNotEquals(a, "otra cosa");
+        Object otroTipo = "otra cosa";
+        assertNotEquals(a, otroTipo);
         assertEquals("Imagen[tipo=image/png, bytes=2]", a.toString());
         assertEquals("Imagen[tipo=null, bytes=0]", new Imagen(null, null).toString());
     }

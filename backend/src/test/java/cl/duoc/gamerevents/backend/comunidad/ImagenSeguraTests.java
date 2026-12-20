@@ -128,7 +128,8 @@ class ImagenSeguraTests {
         assertEquals(a.hashCode(), new Imagen(new byte[] {1, 2}, "image/png").hashCode());
         assertNotEquals(a, new Imagen(new byte[] {9}, "image/png"));
         assertNotEquals(a, new Imagen(new byte[] {1, 2}, "image/jpeg"));
-        assertNotEquals(a, "otra cosa");
+        Object otroTipo = "otra cosa";
+        assertNotEquals(a, otroTipo);
         assertArrayEquals(new byte[] {1, 2}, a.contenido());
         assertEquals("Imagen[tipo=image/png, bytes=2]", a.toString());
         assertEquals("Imagen[tipo=null, bytes=0]", new Imagen(null, null).toString());

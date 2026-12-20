@@ -19,20 +19,26 @@ Navegador ──HTTP──> Frontend (Spring Boot + Thymeleaf + Spring Security)
 | Carpeta | Contenido |
 |---|---|
 | `frontend/` | Páginas Thymeleaf, CSS, controladores MVC, login contra el backend |
-| `backend/` | API REST, login con BCrypt, emisión y validación de JWT, comunidad (fotos, videos, comentarios, valoraciones, compartidos) |
+| `backend/` | API REST, registro y login con BCrypt, emisión, renovación y revocación de JWT, perfil, eventos, comunidad, empresas y publicidad |
 | `database/` | `01_schema.sql` (creación), `02_datos.sql` (inserción), `03_usuario_app.sh` (usuario de la aplicación con privilegios mínimos) |
 | `docker-compose.yml` | Base de datos MySQL |
+| `docker-compose.aws.yml`, `aws/` | Publicación en una máquina virtual con HTTPS (Caddy) |
 
 ## Funcionalidades
 
 | Funcionalidad | Acceso |
 |---|---|
-| Inicio: eventos recientes, populares y banners | Pública |
+| Inicio: próximos eventos, destacados, recientes, populares y publicidad | Pública |
 | Búsqueda por nombre, videojuego, categoría, país/ciudad, fecha y modalidad | Pública |
-| Detalle del evento | Privada |
+| Registro de jugadores y de empresas | Pública |
+| Perfil: avatar, nombre de usuario, juegos de interés y notificaciones | Privada |
+| Detalle del evento: descripción, dirección, fecha y hora, organizador, servicios, expositores y marcas presentes | Privada |
+| Publicar eventos con fotos y video; su autor o un administrador pueden eliminarlos | Privada |
 | Agregar fotos (JPG/PNG hasta 3 MB) y videos de YouTube a los eventos | Privada |
-| Compartir eventos en el muro de la comunidad del sitio y en redes sociales (WhatsApp, X, Facebook, LinkedIn, Telegram) | Privada |
-| Comentar eventos (el autor o un moderador pueden eliminar el comentario) y valorarlos de 1 a 5 estrellas | Privada |
+| Compartir eventos en el muro de la comunidad y en redes sociales (WhatsApp, X, Facebook, LinkedIn, Telegram) | Privada |
+| Comentar eventos y valorarlos de 1 a 5 estrellas | Privada |
+| Panel de empresa: marcas, eventos donde están presentes y publicidad por sección del sitio | Rol EMPRESA |
+| Elegir los eventos destacados y moderar comentarios | Rol ADMIN |
 
 ## Rutas
 
@@ -40,13 +46,32 @@ Navegador ──HTTP──> Frontend (Spring Boot + Thymeleaf + Spring Security)
 |---|---|---|
 | `http://localhost:8090/eventos` (también `/` y `/home`) | Pública | Inicio |
 | `http://localhost:8090/eventos/buscar` | Pública | Búsqueda |
-| `http://localhost:8090/eventos/{id}` | Privada (rol USER o ADMIN) | Detalle con fotos, videos, comentarios, valoración y compartir |
+| `http://localhost:8090/registro` · `/registro/empresa` | Pública | Crear una cuenta |
+| `http://localhost:8090/perfil` | Privada | Perfil y notificaciones |
+| `http://localhost:8090/eventos/nuevo` | Privada | Publicar un evento |
+| `http://localhost:8090/empresa` | Privada (rol EMPRESA) | Marcas y publicidad |
+| `http://localhost:8090/eventos/{id}` | Privada | Detalle con fotos, videos, comentarios, valoración y compartir |
 | `POST http://localhost:8090/eventos/{id}/fotos` · `/videos` · `/comentarios` · `/comentarios/{cid}/eliminar` · `/valoracion` · `/compartir` | Privada + CSRF | Acciones de comunidad |
 | `http://localhost:8090/comunidad` | Privada | Muro de eventos compartidos |
 | `POST http://localhost:8091/login` | Pública + CSRF | API de login, devuelve JWT. Acepta JSON (`username`, `password`) o formulario (`user`, `encryptedPass`) |
-| `GET http://localhost:8091/api/publico/**` | Pública | API de inicio, filtros y búsqueda |
+| `GET http://localhost:8091/api/publico/**` | Pública | API de inicio, filtros, búsqueda, portadas y publicidad |
+| `POST http://localhost:8091/api/registro` | Pública + CSRF | Crear una cuenta |
+| `POST http://localhost:8091/api/sesion/renovar` · `/cerrar` | Token de renovación + CSRF | Renovar o revocar la sesión |
+| `GET` y `PUT http://localhost:8091/api/perfil` | Privada (JWT, permiso `perfil.editar`) | Perfil |
+| `POST /api/eventos`, `DELETE /api/eventos/{id}` | Privada (JWT, permiso `eventos.publicar`) + CSRF | Publicar y eliminar eventos |
+| `PUT /api/eventos/{id}/destacado` | Privada (JWT, permiso `eventos.moderar`) + CSRF | Destacar un evento |
+| `/api/empresa/**` | Privada (JWT, permiso `publicidad.gestionar`) | Marcas y publicidad de la empresa |
 | `GET http://localhost:8091/api/eventos/{id}` · `/api/eventos/{id}/comunidad` · `/api/eventos/{id}/fotos/{fotoId}` · `/api/comunidad/compartidos` | Privada (JWT, permiso `eventos.leer`) | Detalle y comunidad |
 | `POST /api/eventos/{id}/fotos` · `/videos` · `/comentarios` · `/compartidos`, `PUT /api/eventos/{id}/valoracion`, `DELETE /api/eventos/{id}/comentarios/{cid}` | Privada (JWT, permiso `comunidad.escribir`) + CSRF | Acciones de comunidad |
+
+### Sesiones y JWT
+
+- El JWT (HS256) dura 15 minutos e incluye el identificador de su sesión (`sid`). El backend lo rechaza si
+  la firma, el emisor o la fecha no son válidos, o si la sesión fue cerrada.
+- Con cada JWT se entrega un token de renovación de un solo uso. En la base solo se guarda su hash SHA-256.
+  Si alguien reutiliza uno ya usado, la sesión completa se revoca.
+- Una sesión dura como máximo 8 horas. Al cerrar sesión, sus tokens dejan de servir de inmediato.
+- Ambos tokens viven en la sesión del frontend: el navegador solo recibe una cookie `HttpOnly`.
 
 ### Token CSRF en la API
 
@@ -67,7 +92,9 @@ curl -X POST http://localhost:8091/login -H "Content-Type: application/json" \
 | `jugador1` | `Gamer#2026` | USER |
 | `jugador2` | `Duoc#Seguro26` | USER |
 | `jugador3` | `Arena#Pixel26` | USER |
-| `moderador` | `Mod#Gamer2026` | ADMIN (puede eliminar cualquier comentario) |
+| `moderador` | `Mod#Gamer2026` | ADMIN (modera comentarios y eventos, y elige los destacados) |
+| `empresa1` | `Marca#Gamer26` | EMPRESA |
+| `empresa2` | `Rival#Brand26` | EMPRESA |
 
 En la base solo se guarda el hash BCrypt. Tras 5 intentos fallidos el usuario queda bloqueado 5 minutos.
 
@@ -111,8 +138,8 @@ Cada clase tiene su clase de prueba (`NombreDeLaClaseTests`). Se usan JUnit 5, M
 Spring Security Test. La cobertura se mide con JaCoCo.
 
 ```powershell
-cd backend;  .\mvnw.cmd clean verify   # 202 pruebas (requiere MySQL levantado)
-cd frontend; .\mvnw.cmd clean verify   # 152 pruebas (backend simulado)
+cd backend;  .\mvnw.cmd clean verify   # 276 pruebas (requiere MySQL levantado)
+cd frontend; .\mvnw.cmd clean verify   # 197 pruebas (backend simulado)
 ```
 
 El informe queda en `target/site/jacoco/index.html` de cada carpeta. `verify` falla si la cobertura de
@@ -120,8 +147,8 @@ instrucciones o de ramas baja del 90 %.
 
 | Capa | Instrucciones | Ramas |
 |---|---|---|
-| Backend | 99,4 % | 97,1 % |
-| Frontend | 100 % | 98,5 % |
+| Backend | 99,4 % | 98,2 % |
+| Frontend | 99,8 % | 96,7 % |
 
 ## Análisis estático con SonarQube
 
@@ -144,8 +171,10 @@ instrucciones o de ramas baja del 90 %.
 ## Publicación en una máquina virtual (AWS EC2)
 
 Todo corre en una sola instancia EC2 (Ubuntu 24.04, t3.medium) con Docker Compose
-(`docker-compose.aws.yml`). Solo el frontend se publica, en el puerto 80. El backend y MySQL quedan en
-la red interna de Docker. El sitio queda en `http://IP-PUBLICA/eventos`.
+(`docker-compose.aws.yml`). Solo Caddy se publica, en los puertos 80 y 443 (ambos deben estar abiertos en
+el grupo de seguridad): obtiene el certificado, redirige HTTP a HTTPS y entrega el frontend. El backend y
+MySQL quedan en la red interna de Docker. El dominio sale de la IP mediante sslip.io: para `1.2.3.4`, el
+sitio queda en `https://1-2-3-4.sslip.io/eventos`.
 
 1. En el equipo local, empaquetar el código: `powershell -ExecutionPolicy Bypass -File aws\empaquetar.ps1`.
 2. Copiarlo a la instancia: `scp -i labsuser.pem gamer-events.tar.gz ubuntu@IP-PUBLICA:~`.
@@ -153,4 +182,6 @@ la red interna de Docker. El sitio queda en `http://IP-PUBLICA/eventos`.
 
 El script instala Docker y crea un `.env` con claves aleatorias propias del servidor. Luego construye
 las imágenes, levanta los contenedores y muestra el link. Para publicar una versión nueva, repetir los
-tres pasos; el `.env` y los datos se conservan.
+tres pasos; el `.env` y los datos se conservan. Si la versión nueva
+eliminó archivos, extraerla en una carpeta vacía y copiar ahí el `.env` anterior. Si cambió el esquema de la base,
+hay que recrear además su volumen (se pierden los datos agregados por los usuarios).

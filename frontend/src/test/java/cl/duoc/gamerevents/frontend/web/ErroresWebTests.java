@@ -13,6 +13,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import cl.duoc.gamerevents.frontend.api.AccionRechazadaException;
 import cl.duoc.gamerevents.frontend.api.BackendNoDisponibleException;
 
 class ErroresWebTests {
@@ -47,6 +48,12 @@ class ErroresWebTests {
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, mv.getStatus());
         assertEquals(503, mv.getModel().get("status"));
         assertFalse(mv.getModel().get("mensaje").toString().contains("interno"));
+    }
+
+    @Test
+    void rechazosYArchivosMuyGrandes() {
+        assertEquals("Motivo", errores.accionRechazada(new AccionRechazadaException("Motivo")).getModel().get("mensaje"));
+        assertEquals(HttpStatus.CONTENT_TOO_LARGE, errores.archivosMuyGrandes().getStatus());
     }
 
     @Test

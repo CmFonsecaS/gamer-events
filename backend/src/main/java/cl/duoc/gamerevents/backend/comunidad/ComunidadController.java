@@ -1,10 +1,8 @@
 package cl.duoc.gamerevents.backend.comunidad;
 
 import java.io.IOException;
-import java.time.Duration;
 import java.util.List;
 
-import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +27,7 @@ import cl.duoc.gamerevents.backend.comunidad.ComunidadDtos.NuevaValoracion;
 import cl.duoc.gamerevents.backend.comunidad.ComunidadDtos.NuevoComentario;
 import cl.duoc.gamerevents.backend.comunidad.ComunidadDtos.NuevoCompartido;
 import cl.duoc.gamerevents.backend.comunidad.ComunidadDtos.NuevoVideo;
+import cl.duoc.gamerevents.backend.evento.FotoContenido;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
@@ -58,15 +57,9 @@ public class ComunidadController {
         return service.muro();
     }
 
-    /** Entrega la imagen con su tipo validado; el navegador no debe intentar adivinar otro tipo. */
     @GetMapping("/api/eventos/{id}/fotos/{fotoId}")
     public ResponseEntity<byte[]> foto(@PathVariable @Positive Long id, @PathVariable @Positive Long fotoId) {
-        return service.fotoSubida(id, fotoId)
-                .map(f -> ResponseEntity.ok()
-                        .contentType(MediaType.parseMediaType(f.tipoContenido()))
-                        .cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)).cachePrivate())
-                        .header("X-Content-Type-Options", "nosniff")
-                        .body(f.contenido()))
+        return service.fotoSubida(id, fotoId).map(FotoContenido::comoRespuesta)
                 .orElseThrow(NoEncontradoException::new);
     }
 

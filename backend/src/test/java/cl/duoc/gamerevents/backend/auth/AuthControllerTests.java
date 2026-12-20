@@ -31,18 +31,21 @@ class AuthControllerTests {
 
     private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
-    private final JwtService jwt = mock(JwtService.class);
+    private final SesionService sesiones = mock(SesionService.class);
     private AuthController controller;
 
     @BeforeEach
     void preparar() {
-        controller = new AuthController(usuarios, encoder, jwt, new LoginAttemptService());
+        controller = new AuthController(usuarios, encoder, sesiones, new LoginAttemptService());
         registrar("jugador1", "USER", true);
         registrar("moderador", "ADMIN", true);
         registrar("inactivo", "USER", false);
         when(encoder.matches(eq("correcta"), startsWith("hash-"))).thenReturn(true);
-        when(jwt.emitir(any())).thenReturn("token-firmado");
-        when(jwt.duracionSegundos()).thenReturn(1800L);
+        when(sesiones.abrir(any())).thenAnswer(i -> {
+            Usuario u = i.getArgument(0);
+            return new LoginResponse("token-firmado", "Bearer", 900, u.getUsername(), u.getNombre(), u.getRol(),
+                    "sesion.secreto");
+        });
     }
 
     private void registrar(String username, String rol, boolean activo) {
@@ -59,8 +62,8 @@ class AuthControllerTests {
     void loginJsonEntregaTokenNombreYRol(String username, String rol) {
         ResponseEntity<?> r = controller.login(new LoginRequest(username, "correcta"));
         assertEquals(HttpStatus.OK, r.getStatusCode());
-        assertEquals(new LoginResponse("token-firmado", "Bearer", 1800, "Nombre de " + username.trim(), rol),
-                r.getBody());
+        assertEquals(new LoginResponse("token-firmado", "Bearer", 900, username.trim(),
+                "Nombre de " + username.trim(), rol, "sesion.secreto"), r.getBody());
     }
 
     /** Usuario inexistente, clave errónea y cuenta inactiva reciben exactamente la misma respuesta. */
@@ -70,7 +73,21 @@ class AuthControllerTests {
         ResponseEntity<?> r = controller.login(new LoginRequest(username, password));
         assertEquals(HttpStatus.UNAUTHORIZED, r.getStatusCode());
         assertEquals("Usuario o contraseña incorrectos.", detalle(r));
-        verify(jwt, never()).emitir(any());
+        verify(sesiones, never()).abrir(any());
+    }
+
+    @Test
+    void tambienSePuedeEntrarConElCorreoYElBloqueoEsCompartido() {
+        when(usuarios.findByEmail("jugador1@example.com"))
+                .thenReturn(Optional.of(Datos.usuario(1L, "jugador1", "USER", true)));
+        assertEquals(HttpStatus.OK,
+                controller.login(new LoginRequest("jugador1@example.com", "correcta")).getStatusCode());
+        // Alternar entre usuario y correo no da intentos extra.
+        for (int i = 0; i < 5; i++) {
+            controller.login(new LoginRequest(i % 2 == 0 ? "jugador1" : "jugador1@example.com", "incorrecta"));
+        }
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS,
+                controller.login(new LoginRequest("jugador1", "correcta")).getStatusCode());
     }
 
     @Test
@@ -104,7 +121,7 @@ class AuthControllerTests {
     }
 
     static Object[][] formulariosInvalidos() {
-        return new Object[][] {{" ", "x"}, {"jugador1", " "}, {"u".repeat(51), "x"}, {"jugador1", "p".repeat(101)}};
+        return new Object[][] {{" ", "x"}, {"jugador1", " "}, {"u".repeat(121), "x"}, {"jugador1", "p".repeat(101)}};
     }
 
     @ParameterizedTest

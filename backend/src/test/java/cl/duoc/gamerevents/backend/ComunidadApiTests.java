@@ -29,6 +29,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.MockMvc;
@@ -84,6 +85,9 @@ class ComunidadApiTests {
     @Autowired
     JwtEncoder jwtEncoder;
 
+    @Autowired
+    JwtDecoder jwtDecoder;
+
     @Value("${app.jwt.issuer}")
     String issuer;
 
@@ -134,8 +138,9 @@ class ComunidadApiTests {
 
     @Test
     void tokenSoloDeLecturaNoPuedeEscribir() throws Exception {
+        String sesionAbierta = jwtDecoder.decode(jugador1().substring(7)).getClaimAsString("sid");
         Instant ahora = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder().issuer(issuer).subject("jugador1")
+        JwtClaimsSet claims = JwtClaimsSet.builder().issuer(issuer).subject("jugador1").claim("sid", sesionAbierta)
                 .issuedAt(ahora).expiresAt(ahora.plus(5, ChronoUnit.MINUTES))
                 .claim("scope", "eventos.leer").build();
         String soloLectura = "Bearer " + jwtEncoder.encode(JwtEncoderParameters.from(

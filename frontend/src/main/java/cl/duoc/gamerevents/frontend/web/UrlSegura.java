@@ -14,11 +14,16 @@ import org.springframework.stereotype.Component;
 public class UrlSegura {
 
     private static final Pattern IMAGEN_LOCAL = Pattern.compile("^/img/[a-z0-9/_-]+\\.(svg|png|jpe?g|webp)$");
-    private static final String IMAGEN_POR_DEFECTO = "/img/sin-imagen.svg";
+    /** Imágenes subidas por usuarios: portada de un evento o publicidad de una empresa. */
+    private static final Pattern IMAGEN_SUBIDA =
+            Pattern.compile("^/(eventos/\\d{1,18}/portada|publicidad/\\d{1,18}/imagen)$");
+    static final String IMAGEN_POR_DEFECTO = "/img/sin-imagen.svg";
 
     /** Solo se aceptan imágenes servidas por este mismo sitio. */
     public String imagen(String ruta) {
-        return ruta != null && IMAGEN_LOCAL.matcher(ruta).matches() ? ruta : IMAGEN_POR_DEFECTO;
+        boolean valida = ruta != null
+                && (IMAGEN_LOCAL.matcher(ruta).matches() || IMAGEN_SUBIDA.matcher(ruta).matches());
+        return valida ? ruta : IMAGEN_POR_DEFECTO;
     }
 
     /** Solo enlaces http/https bien formados; cualquier otro valor se descarta. */

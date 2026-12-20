@@ -50,7 +50,7 @@ class ComunidadWebControllerTests {
     private final ComunidadWebController controller = new ComunidadWebController(backend);
     private final RedirectAttributesModelMap flash = new RedirectAttributesModelMap();
     private final BindingResult sinErrores = new BeanPropertyBindingResult(new Object(), "form");
-    private final UsuarioSesion ana = new UsuarioSesion("ana", "Ana", "USER", "jwt", Instant.now().plusSeconds(60));
+    private final UsuarioSesion ana = new UsuarioSesion("ana", "Ana", "USER", "jwt", Instant.now().plusSeconds(60), "r");
 
     private static MockMultipartFile archivo(String tipo, int bytes) {
         return new MockMultipartFile("archivo", "foto", tipo, new byte[bytes]);
@@ -71,7 +71,7 @@ class ComunidadWebControllerTests {
     @Test
     void sinSesionVigenteNoHayAcceso() {
         var model = new ExtendedModelMap();
-        UsuarioSesion vencida = new UsuarioSesion("ana", "Ana", "USER", "jwt", Instant.now().minusSeconds(1));
+        UsuarioSesion vencida = new UsuarioSesion("ana", "Ana", "USER", "jwt", Instant.now().minusSeconds(1), "r");
         assertThrows(SesionExpiradaException.class, () -> controller.muro(null, model));
         assertThrows(SesionExpiradaException.class, () -> controller.muro(vencida, model));
         verifyNoInteractions(backend);
@@ -155,13 +155,13 @@ class ComunidadWebControllerTests {
         assertEquals("Selecciona una imagen JPG o PNG.", aviso("error"));
         verifyNoInteractions(backend);
         assertEquals("Selecciona una imagen JPG o PNG.",
-                ComunidadWebController.problemaConArchivo(archivo("image/png", 0)));
-        assertEquals("La imagen supera el tamaño máximo de 3 MB.", ComunidadWebController
-                .problemaConArchivo(archivo("image/png", (int) ComunidadWebController.MAX_BYTES_FOTO + 1)));
+                Imagenes.problemaCon(archivo("image/png", 0)));
+        assertEquals("La imagen supera el tamaño máximo de 3 MB.",
+                Imagenes.problemaCon(archivo("image/png", (int) Imagenes.MAX_BYTES + 1)));
         assertEquals("Solo se aceptan imágenes JPG o PNG.",
-                ComunidadWebController.problemaConArchivo(archivo("image/gif", 3)));
+                Imagenes.problemaCon(archivo("image/gif", 3)));
         assertEquals("Solo se aceptan imágenes JPG o PNG.",
-                ComunidadWebController.problemaConArchivo(archivo(null, 3)));
-        assertNull(ComunidadWebController.problemaConArchivo(archivo("image/jpeg", 3)));
+                Imagenes.problemaCon(archivo(null, 3)));
+        assertNull(Imagenes.problemaCon(archivo("image/jpeg", 3)));
     }
 }

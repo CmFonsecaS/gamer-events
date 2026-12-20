@@ -11,6 +11,8 @@
 <main class="contenedor seccion">
     <h1>Buscar eventos</h1>
     <p class="subtitulo">Combina los filtros que quieras. Todos son opcionales.</p>
+    <p th:if="${ok}" class="aviso aviso--ok" role="status" th:text="${ok}">Acción realizada.</p>
+    <p th:if="${error}" class="aviso aviso--error" role="alert" th:text="${error}">Error.</p>
 
     <form th:action="@{/eventos/buscar}" th:object="${busqueda}" method="get" class="filtros" novalidate>
         <div class="campo campo--ancho">
@@ -77,6 +79,7 @@
     <p th:if="${#lists.isEmpty(resultados) and !invalido}" class="vacio">
         No encontramos eventos con esos filtros. Prueba con menos filtros o con otras fechas.
     </p>
+    <section th:replace="~{fragments :: publicidad(${publicidad})}"></section>
 </main>
 
 <footer th:replace="~{fragments :: pie}"></footer>

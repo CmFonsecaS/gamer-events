@@ -11,6 +11,9 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.ModelAndView;
 
+import org.springframework.web.multipart.MultipartException;
+
+import cl.duoc.gamerevents.frontend.api.AccionRechazadaException;
 import cl.duoc.gamerevents.frontend.api.BackendNoDisponibleException;
 import cl.duoc.gamerevents.frontend.api.SesionExpiradaException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,6 +48,17 @@ public class ErroresWeb {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ModelAndView solicitudInvalida() {
         return vistaError(HttpStatus.BAD_REQUEST, "La dirección solicitada no es válida.");
+    }
+
+    /** Rechazo del backend al mostrar una página (en los formularios se muestra junto al formulario). */
+    @ExceptionHandler(AccionRechazadaException.class)
+    public ModelAndView accionRechazada(AccionRechazadaException ex) {
+        return vistaError(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ModelAndView archivosMuyGrandes() {
+        return vistaError(HttpStatus.CONTENT_TOO_LARGE, "Los archivos superan el tamaño permitido (3 MB por imagen).");
     }
 
     private static ModelAndView vistaError(HttpStatus status, String mensaje) {

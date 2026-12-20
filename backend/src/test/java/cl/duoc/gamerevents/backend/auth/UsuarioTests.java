@@ -2,6 +2,7 @@ package cl.duoc.gamerevents.backend.auth;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,17 @@ class UsuarioTests {
         assertEquals("Nombre de jugador1", u.getNombre());
         assertEquals("USER", u.getRol());
         assertTrue(u.isActivo());
+    }
+
+    @Test
+    void unaCuentaRegistradaQuedaActivaYPuedeCambiarSuIdentificacion() {
+        Usuario u = new Usuario("ana", "hash", "Ana", "ana@example.com", Usuario.ROL_USER);
+        assertTrue(u.isActivo());
+        assertEquals("ana@example.com", u.getEmail());
+        assertNotNull(u.getFechaRegistro());
+        u.cambiarIdentificacion("ana2", "Ana Dos");
+        assertEquals("ana2", u.getUsername());
+        assertEquals("Ana Dos", u.getNombre());
     }
 
     @Test

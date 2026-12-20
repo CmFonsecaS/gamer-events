@@ -36,9 +36,9 @@ class BackendAuthenticationProviderTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"USER", "ADMIN"})
+    @ValueSource(strings = {"USER", "EMPRESA", "ADMIN"})
     void creaLaSesionConElRolQueEntregaElBackend(String rol) {
-        backendResponde(new LoginResponse("jwt", "Bearer", 1800, "Ana", rol));
+        backendResponde(new LoginResponse("jwt", "Bearer", 1800, "ana", "Ana", rol, "r"));
         Authentication r = provider.authenticate(credenciales(" ana ", "clave"));
         UsuarioSesion u = (UsuarioSesion) r.getPrincipal();
         assertTrue(r.isAuthenticated());
@@ -51,7 +51,7 @@ class BackendAuthenticationProviderTests {
     }
 
     static Object[][] credencialesInvalidas() {
-        return new Object[][] {{"", "x"}, {"ana", ""}, {"ana", null}, {"u".repeat(51), "x"}, {"ana", "p".repeat(101)}};
+        return new Object[][] {{"", "x"}, {"ana", ""}, {"ana", null}, {"u".repeat(121), "x"}, {"ana", "p".repeat(101)}};
     }
 
     @ParameterizedTest
@@ -72,8 +72,8 @@ class BackendAuthenticationProviderTests {
     @Test
     void rechazaRespuestasIncompletasOConRolDesconocido() {
         Authentication c = credenciales("ana", "clave");
-        LoginResponse[] respuestas = {null, new LoginResponse(null, "Bearer", 1800, "Ana", "USER"),
-                new LoginResponse("jwt", "Bearer", 1800, "Ana", "SUPERUSUARIO")};
+        LoginResponse[] respuestas = {null, new LoginResponse(null, "Bearer", 1800, "ana", "Ana", "USER", "r"),
+                new LoginResponse("jwt", "Bearer", 1800, "ana", "Ana", "SUPERUSUARIO", "r")};
         for (LoginResponse r : respuestas) {
             backendResponde(r);
             assertThrows(AuthenticationServiceException.class, () -> provider.authenticate(c));

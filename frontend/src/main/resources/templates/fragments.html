@@ -21,9 +21,12 @@
             <a th:href="@{/eventos}">Inicio</a>
             <a th:href="@{/eventos/buscar}">Buscar eventos</a>
             <a sec:authorize="isAuthenticated()" th:href="@{/comunidad}">Comunidad</a>
+            <a sec:authorize="isAuthenticated()" th:href="@{/eventos/nuevo}">Publicar evento</a>
+            <a sec:authorize="hasRole('EMPRESA')" th:href="@{/empresa}">Mi empresa</a>
+            <a sec:authorize="isAnonymous()" th:href="@{/registro}">Crear cuenta</a>
             <a sec:authorize="isAnonymous()" th:href="@{/login}" class="boton boton--borde">Iniciar sesión</a>
             <div sec:authorize="isAuthenticated()" class="nav__usuario">
-                <span class="nav__saludo">Hola, <strong sec:authentication="principal.nombre">Jugador</strong></span>
+                <a class="nav__saludo" th:href="@{/perfil}">Hola, <strong sec:authentication="principal.nombre">Jugador</strong></a>
                 <form th:action="@{/logout}" method="post">
                     <button type="submit" class="boton boton--borde">Cerrar sesión</button>
                 </form>
@@ -59,6 +62,19 @@
         </div>
     </a>
 </article>
+
+<section th:fragment="publicidad(avisos)" class="banners" aria-label="Publicidad"
+         th:unless="${#lists.isEmpty(avisos)}">
+    <figure class="banner" th:each="b : ${avisos}" th:with="img=${@urlSegura.imagen(b.imagen)},sitio=${@urlSegura.externa(b.enlace)}">
+        <img th:src="@{${img}}" th:alt="${b.titulo}" loading="lazy">
+        <figcaption>
+            <small class="banner__tag" th:text="'Publicidad · ' + ${b.marca}">Publicidad</small>
+            <strong th:text="${b.titulo}">Título</strong>
+            <span th:text="${b.texto}">Texto</span>
+            <a th:if="${sitio}" th:href="${sitio}" class="enlace" target="_blank" rel="noopener noreferrer sponsored">Visitar sitio ↗</a>
+        </figcaption>
+    </figure>
+</section>
 
 <footer th:fragment="pie" class="pie">
     <div class="contenedor">

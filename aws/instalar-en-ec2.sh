@@ -24,7 +24,9 @@ if [[ ! "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
 fi
 
 # 3. Archivo .env con claves aleatorias propias de este servidor (se crea una sola vez y
-#    queda solo con permisos del dueño). Si la IP cambió, se actualiza PUBLIC_URL.
+#    queda solo con permisos del dueño). sslip.io resuelve el dominio a la IP que lleva en el nombre.
+#    Si la IP cambió, se actualizan DOMINIO y PUBLIC_URL.
+dominio="${ip//./-}.sslip.io"
 if [[ ! -f .env ]]; then
   umask 077
   cat > .env <<ENV
@@ -32,19 +34,19 @@ MYSQL_ROOT_PASSWORD=$(openssl rand -base64 33 | tr -d '/+=')
 DB_USER=gamer_app
 DB_PASSWORD=$(openssl rand -base64 33 | tr -d '/+=')
 JWT_SECRET=$(openssl rand -base64 32)
-PUBLIC_URL=http://$ip
 ENV
 fi
-sed -i "s#^PUBLIC_URL=.*#PUBLIC_URL=http://$ip#" .env
+sed -i -e '/^PUBLIC_URL=/d' -e '/^DOMINIO=/d' .env
+printf 'DOMINIO=%s\nPUBLIC_URL=https://%s\n' "$dominio" "$dominio" >> .env
 chmod 600 .env
 
 # 4. Construir las imágenes y levantar los contenedores.
 sudo docker compose -f docker-compose.aws.yml up -d --build
 
-# 5. Esperar a que el sitio responda.
+# 5. Esperar a que el sitio responda con un certificado válido.
 for _ in $(seq 1 60); do
-  if curl -fsS -o /dev/null "http://127.0.0.1/eventos"; then
-    echo "Gamer Events publicado en: http://$ip/eventos"
+  if curl -fsS -o /dev/null --resolve "$dominio:443:127.0.0.1" "https://$dominio/eventos" 2>/dev/null; then
+    echo "Gamer Events publicado en: https://$dominio/eventos"
     exit 0
   fi
   sleep 5

@@ -13,6 +13,8 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,6 +31,12 @@ import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import cl.duoc.gamerevents.frontend.api.ApiModels.CambiosPerfil;
+import cl.duoc.gamerevents.frontend.api.ApiModels.DatosEmpresa;
+import cl.duoc.gamerevents.frontend.api.ApiModels.DatosMarca;
+import cl.duoc.gamerevents.frontend.api.ApiModels.DatosPublicidad;
+import cl.duoc.gamerevents.frontend.api.ApiModels.NuevaCuenta;
+import cl.duoc.gamerevents.frontend.api.ApiModels.NuevoEvento;
 import cl.duoc.gamerevents.frontend.api.ApiModels.Imagen;
 import cl.duoc.gamerevents.frontend.api.ApiModels.NuevaValoracion;
 import cl.duoc.gamerevents.frontend.api.ApiModels.NuevoComentario;
@@ -47,7 +55,7 @@ class BackendClientTests {
     private static final String PROBLEMA = "application/problem+json";
 
     private static final String EVENTO =
-            "{\"id\":1,\"nombre\":\"Copa\",\"precio\":0,\"cupos\":100,\"inscritos\":40}";
+            "{\"id\":1,\"nombre\":\"Copa\",\"precio\":0,\"cupos\":100,\"inscritos\":40,\"destacado\":false}";
 
     private HttpServer servidor;
     private BackendClient cliente;
@@ -149,8 +157,8 @@ class BackendClientTests {
 
     @Test
     void inicioYFiltrosSonPublicosYNoEnvianCredenciales() {
-        responder(200, JSON, "{\"recientes\":[],\"populares\":[],\"banners\":[{\"titulo\":\"Tienda\"}]}");
-        assertEquals("Tienda", cliente.inicio().banners().get(0).titulo());
+        responder(200, JSON, "{\"proximos\":[" + EVENTO + "],\"destacados\":[]}");
+        assertEquals("Copa", cliente.inicio().proximos().get(0).nombre());
         comprobarPeticion("GET", "/api/publico/inicio");
         assertFalse(encabezados.containsKey("Authorization"));
         assertFalse(encabezados.containsKey("X-XSRF-TOKEN"));
@@ -191,6 +199,106 @@ class BackendClientTests {
         servidor.stop(0);
         assertThrows(BackendNoDisponibleException.class, () -> cliente.filtros());
         assertThrows(BackendNoDisponibleException.class, () -> cliente.login("ana", "clave"));
+    }
+
+    // ---------- Sesión, registro e imágenes públicas ----------
+
+    @Test
+    void renovarEntregaTokensNuevosOVacio() {
+        responder(200, JSON, "{\"token\":\"nuevo\",\"expiraEnSegundos\":900,\"refreshToken\":\"s.2\"}");
+        assertEquals("nuevo", cliente.renovar("s.1").orElseThrow().token());
+        comprobarPeticion("POST", "/api/sesion/renovar");
+        assertEquals("{\"refreshToken\":\"s.1\"}", cuerpo);
+        responder(401, PROBLEMA, "{}");
+        assertTrue(cliente.renovar("s.1").isEmpty());
+        responder(500, PROBLEMA, "{}");
+        assertThrows(BackendNoDisponibleException.class, () -> cliente.renovar("s.1"));
+    }
+
+    @Test
+    void cerrarSesionYRegistrar() {
+        estado = 204;
+        cliente.cerrarSesion("s.1");
+        comprobarPeticion("POST", "/api/sesion/cerrar");
+        cliente.registrar(new NuevaCuenta("Ana", "ana@example.com", "ana", "clave", new DatosEmpresa("SpA", null)));
+        comprobarPeticion("POST", "/api/registro");
+        assertTrue(cuerpo.contains("\"empresa\":{\"nombre\":\"SpA\""));
+        assertFalse(encabezados.containsKey("Authorization"));
+        responder(400, PROBLEMA, "{\"detail\":\"Ya existe.\"}");
+        NuevaCuenta repetida = new NuevaCuenta("Ana", "ana@example.com", "ana", "clave", null);
+        assertEquals("Ya existe.",
+                assertThrows(AccionRechazadaException.class, () -> cliente.registrar(repetida)).getMessage());
+    }
+
+    @Test
+    void publicidadEImagenesPublicas() {
+        responder(200, JSON, "[{\"titulo\":\"Oferta\"}]");
+        assertEquals("Oferta", cliente.publicidad("INICIO").get(0).titulo());
+        comprobarPeticion("GET", "/api/publico/publicidad?seccion=INICIO");
+        responder(200, "image/png", "datos");
+        assertEquals("image/png", cliente.portada(4).orElseThrow().tipo());
+        comprobarPeticion("GET", "/api/publico/eventos/4/portada");
+        assertTrue(cliente.imagenPublicidad(5).isPresent());
+        comprobarPeticion("GET", "/api/publico/publicidad/5/imagen");
+        responder(404, PROBLEMA, "{}");
+        assertTrue(cliente.portada(4).isEmpty());
+        responder(500, PROBLEMA, "{}");
+        assertThrows(BackendNoDisponibleException.class, () -> cliente.portada(4));
+    }
+
+    // ---------- Perfil, publicación y empresa ----------
+
+    @Test
+    void perfilYPublicacion() {
+        responder(200, JSON, "{\"username\":\"ana\",\"avisarEventos\":true,\"avisarComentarios\":false,"
+                + "\"avisarPromociones\":false}");
+        assertEquals("ana", cliente.perfil(TOKEN).username());
+        comprobarPeticion("GET", "/api/perfil");
+        responder(200, JSON, "{\"sesion\":null}");
+        assertNull(cliente.actualizarPerfil(
+                new CambiosPerfil("ana", "Ana", "robot", List.of(1L), true, false, false), TOKEN).sesion());
+        comprobarPeticion("PUT", "/api/perfil");
+        comprobarJwtYCsrf();
+        responder(201, JSON, "{\"id\":77}");
+        NuevoEvento evento = new NuevoEvento("Copa", "R", "D", 1L, 2L, "ONLINE", LocalDateTime.of(2027, 1, 2, 10, 0),
+                LocalDateTime.of(2027, 1, 2, 12, 0), "Chile", "Talca", null, "https://a.example", "Q", "I", 0, 10,
+                null, List.of(), null);
+        assertEquals(77, cliente.publicar(evento, TOKEN));
+        comprobarPeticion("POST", "/api/eventos");
+        assertTrue(cuerpo.contains("\"fechaInicio\":\"2027-01-02T10:00:00\""));
+        responder(200, JSON, "{\"marcas\":[{\"nombre\":\"Tienda\"}]}");
+        assertEquals("Tienda", cliente.presencia(1, TOKEN).marcas().get(0).nombre());
+        comprobarPeticion("GET", "/api/eventos/1/marcas");
+        responder(204, JSON, "");
+        cliente.destacar(1, true, TOKEN);
+        comprobarPeticion("PUT", "/api/eventos/1/destacado");
+        cliente.eliminarEvento(1, TOKEN);
+        comprobarPeticion("DELETE", "/api/eventos/1");
+    }
+
+    @Test
+    void panelDeEmpresa() {
+        responder(200, JSON, "{\"nombre\":\"Gamer Brands\"}");
+        assertEquals("Gamer Brands", cliente.empresa(TOKEN).nombre());
+        comprobarPeticion("GET", "/api/empresa");
+        responder(204, JSON, "");
+        DatosMarca marca = new DatosMarca("Tienda", "D", null, List.of(1L));
+        cliente.guardarMarca(null, marca, TOKEN);
+        comprobarPeticion("POST", "/api/empresa/marcas");
+        cliente.guardarMarca(2L, marca, TOKEN);
+        comprobarPeticion("PUT", "/api/empresa/marcas/2");
+        cliente.eliminarMarca(2, TOKEN);
+        comprobarPeticion("DELETE", "/api/empresa/marcas/2");
+        DatosPublicidad publicidad = new DatosPublicidad(2L, "T", "X", true, List.of("INICIO"));
+        cliente.guardarPublicidad(null, publicidad, TOKEN);
+        comprobarPeticion("POST", "/api/empresa/publicidades");
+        cliente.guardarPublicidad(3L, publicidad, TOKEN);
+        comprobarPeticion("PUT", "/api/empresa/publicidades/3");
+        cliente.subirImagenPublicidad(3, "bytes".getBytes(), TOKEN);
+        comprobarPeticion("POST", "/api/empresa/publicidades/3/imagen");
+        comprobarJwtYCsrf();
+        cliente.eliminarPublicidad(3, TOKEN);
+        comprobarPeticion("DELETE", "/api/empresa/publicidades/3");
     }
 
     // ---------- API privada ----------

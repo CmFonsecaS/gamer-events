@@ -11,6 +11,7 @@
 <main class="contenedor seccion">
     <h1>Muro de la <span class="neon">comunidad</span></h1>
     <p class="subtitulo">Eventos que los jugadores compartieron recientemente.</p>
+    <section th:replace="~{fragments :: publicidad(${publicidad})}"></section>
 
     <ul class="muro" th:unless="${#lists.isEmpty(compartidos)}">
         <li th:each="m : ${compartidos}" class="muro__item panel">

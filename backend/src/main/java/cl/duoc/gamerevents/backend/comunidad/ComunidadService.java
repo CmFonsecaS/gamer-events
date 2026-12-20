@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import cl.duoc.gamerevents.backend.auth.Usuario;
 import cl.duoc.gamerevents.backend.auth.UsuarioRepository;
 import cl.duoc.gamerevents.backend.common.LogSeguro;
+import cl.duoc.gamerevents.backend.common.TextoSeguro;
 import cl.duoc.gamerevents.backend.comunidad.ComunidadDtos.ComentarioDto;
 import cl.duoc.gamerevents.backend.comunidad.ComunidadDtos.CompartidoDto;
 import cl.duoc.gamerevents.backend.comunidad.ComunidadDtos.ComunidadEvento;
@@ -90,7 +91,7 @@ public class ComunidadService {
     public List<CompartidoDto> muro() {
         return compartidos.findAllByOrderByFechaCreacionDescIdDesc(PageRequest.of(0, MAX_MURO)).stream()
                 .map(c -> new CompartidoDto(c.getId(), c.getEvento().getId(), c.getEvento().getNombre(),
-                        c.getEvento().getVideojuego().getNombre(), c.getEvento().getImagenPortada(),
+                        c.getEvento().getVideojuego().getNombre(), c.getEvento().portada(),
                         c.getUsuario().getNombre(), c.getMensaje(), c.getFechaCreacion()))
                 .toList();
     }
@@ -106,7 +107,7 @@ public class ComunidadService {
         }
         ImagenSegura.Imagen imagen = imagenSegura.validarYLimpiar(archivo);
         EventoFoto foto = fotos.save(new EventoFoto(evento, yo, imagen.contenido(), imagen.tipo(),
-                textoLimpio(descripcion, false), fotos.maxOrden(eventoId) + 1));
+                TextoSeguro.limpiar(descripcion, false), fotos.maxOrden(eventoId) + 1));
         log.info("Foto agregada evento={} foto={} usuario={}", eventoId, foto.getId(), LogSeguro.limpiar(username));
         return foto.getId();
     }
@@ -120,7 +121,7 @@ public class ComunidadService {
         if (videos.countByEventoId(eventoId) >= MAX_VIDEOS_POR_EVENTO) {
             throw new LimiteAlcanzadoException("Este evento alcanzó el máximo de videos permitidos.");
         }
-        EventoVideo video = videos.save(new EventoVideo(evento, yo, youtubeId, textoLimpio(titulo, false)));
+        EventoVideo video = videos.save(new EventoVideo(evento, yo, youtubeId, TextoSeguro.limpiar(titulo, false)));
         log.info("Video agregado evento={} video={} usuario={}", eventoId, video.getId(), LogSeguro.limpiar(username));
         return video.getId();
     }
@@ -129,7 +130,7 @@ public class ComunidadService {
     public Long comentar(Long eventoId, String username, String texto) {
         Evento evento = exigirEvento(eventoId);
         Usuario yo = usuarioActivo(username);
-        Comentario c = comentarios.save(new Comentario(evento, yo, textoLimpio(texto, true)));
+        Comentario c = comentarios.save(new Comentario(evento, yo, TextoSeguro.limpiar(texto, true)));
         log.info("Comentario creado evento={} comentario={} usuario={}", eventoId, c.getId(),
                 LogSeguro.limpiar(username));
         return c.getId();
@@ -168,7 +169,7 @@ public class ComunidadService {
     public Long compartir(Long eventoId, String username, String mensaje) {
         Evento evento = exigirEvento(eventoId);
         Usuario yo = usuarioActivo(username);
-        String limpio = mensaje == null || mensaje.isBlank() ? null : textoLimpio(mensaje, true);
+        String limpio = mensaje == null || mensaje.isBlank() ? null : TextoSeguro.limpiar(mensaje, true);
         Compartido c = compartidos.save(new Compartido(evento, yo, limpio));
         log.info("Evento compartido evento={} usuario={}", eventoId, LogSeguro.limpiar(username));
         return c.getId();
@@ -182,24 +183,5 @@ public class ComunidadService {
 
     private Usuario usuarioActivo(String username) {
         return usuarios.findByUsername(username).filter(Usuario::isActivo).orElseThrow(SinPermisoException::new);
-    }
-
-    /**
-     * Quita caracteres de control (se permiten saltos de línea si multilinea es true) y espacios sobrantes.
-     * El texto se guarda tal cual lo escribió el usuario: el escape HTML lo hace Thymeleaf al mostrarlo.
-     */
-    static String textoLimpio(String texto, boolean multilinea) {
-        if (texto == null) {
-            throw new SolicitudInvalidaException("El texto es obligatorio.");
-        }
-        String normalizado = texto.replace("\r\n", "\n").replace('\r', '\n');
-        String limpio = multilinea
-                ? normalizado.replaceAll("[\\p{Cntrl}&&[^\n]]", "").replaceAll("\n{3,}", "\n\n")
-                : normalizado.replaceAll("\\p{Cntrl}", " ");
-        limpio = limpio.strip();
-        if (limpio.isEmpty()) {
-            throw new SolicitudInvalidaException("El texto es obligatorio.");
-        }
-        return limpio;
     }
 }

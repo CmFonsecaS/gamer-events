@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Mi empresa' + ' | Gamer Events'">Mi empresa | Gamer Events</title>
+    <th:block th:replace="~{fragments :: recursos}"></th:block>
+</head>
+<body>
+<header th:replace="~{fragments :: cabecera}"></header>
+
+<main class="contenedor seccion">
+    <h1 th:text="${empresa.nombre}">Empresa</h1>
+    <p class="subtitulo">Administra tus marcas, los eventos donde estarán y en qué secciones se muestra su publicidad.</p>
+    <p th:if="${ok}" class="aviso aviso--ok" role="status" th:text="${ok}">Acción realizada.</p>
+    <p th:if="${error}" class="aviso aviso--error" role="alert" th:text="${error}">Error.</p>
+
+    <section id="marcas" class="seccion">
+        <h2>Marcas</h2>
+        <div class="gestion">
+            <article th:each="m : ${empresa.marcas}" class="panel">
+                <h3 th:text="${m.nombre}">Marca</h3>
+                <p class="subtitulo" th:text="${m.descripcion}">Descripción</p>
+                <p class="nota" th:text="${#lists.size(m.eventos) == 1 ? 'Presente en 1 evento' : 'Presente en ' + #lists.size(m.eventos) + ' eventos'}">Eventos</p>
+                <details class="aporte">
+                    <summary>Editar marca</summary>
+                    <form th:action="@{/empresa/marcas/{id}(id=${m.id})}" method="post" class="formulario">
+                    <label class="campo">
+                        <span>Nombre</span>
+                        <input type="text" name="nombre" th:value="${m?.nombre}" maxlength="80" required>
+                    </label>
+                    <label class="campo">
+                        <span>Descripción</span>
+                        <input type="text" name="descripcion" th:value="${m?.descripcion}" maxlength="255" required>
+                    </label>
+                    <label class="campo">
+                        <span>Sitio web (opcional)</span>
+                        <input type="url" name="sitioWeb" th:value="${m?.sitioWeb}" maxlength="200" placeholder="https://...">
+                    </label>
+                    <fieldset class="grupo">
+                        <legend>Eventos donde estará presente</legend>
+                        <div class="opciones">
+                            <label th:each="ev : ${empresa.eventos}">
+                                <input type="checkbox" name="eventos" th:value="${ev.id}" th:checked="${m != null and #lists.contains(m.eventos, ev.id)}">
+                                <span th:text="${ev.nombre}">Evento</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <button type="submit" class="boton boton--primario">Guardar marca</button>
+                    </form>
+                </details>
+                <details class="aporte">
+                    <summary>Eliminar marca</summary>
+                    <form th:action="@{/empresa/marcas/{id}/eliminar(id=${m.id})}" method="post" class="formulario">
+                        <p class="nota">También se eliminará su publicidad.</p>
+                        <button type="submit" class="boton boton--peligro">Sí, eliminar</button>
+                    </form>
+                </details>
+            </article>
+        </div>
+        <details class="panel aporte" th:with="m=${null}" th:open="${#lists.isEmpty(empresa.marcas)}">
+            <summary>Agregar una marca</summary>
+            <form th:action="@{/empresa/marcas}" method="post" class="formulario">
+                    <label class="campo">
+                        <span>Nombre</span>
+                        <input type="text" name="nombre" th:value="${m?.nombre}" maxlength="80" required>
+                    </label>
+                    <label class="campo">
+                        <span>Descripción</span>
+                        <input type="text" name="descripcion" th:value="${m?.descripcion}" maxlength="255" required>
+                    </label>
+                    <label class="campo">
+                        <span>Sitio web (opcional)</span>
+                        <input type="url" name="sitioWeb" th:value="${m?.sitioWeb}" maxlength="200" placeholder="https://...">
+                    </label>
+                    <fieldset class="grupo">
+                        <legend>Eventos donde estará presente</legend>
+                        <div class="opciones">
+                            <label th:each="ev : ${empresa.eventos}">
+                                <input type="checkbox" name="eventos" th:value="${ev.id}" th:checked="${m != null and #lists.contains(m.eventos, ev.id)}">
+                                <span th:text="${ev.nombre}">Evento</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                <button type="submit" class="boton boton--primario">Crear marca</button>
+            </form>
+        </details>
+    </section>
+
+    <section id="publicidad" class="seccion">
+        <h2>Publicidad</h2>
+        <div class="gestion">
+            <article th:each="p : ${empresa.publicidades}" class="panel" th:with="img=${@urlSegura.imagen(p.imagen)}">
+                <img th:src="@{${img}}" alt="" class="gestion__imagen" loading="lazy">
+                <h3 th:text="${p.titulo}">Título</h3>
+                <p class="subtitulo" th:text="${p.marca} + ' · ' + ${p.activo ? 'Activa' : 'Pausada'}">Marca</p>
+                <p th:text="${p.texto}">Texto</p>
+                <details class="aporte">
+                    <summary>Editar publicidad</summary>
+                    <form th:action="@{/empresa/publicidades/{id}(id=${p.id})}" method="post" class="formulario">
+                    <label class="campo">
+                        <span>Marca</span>
+                        <select name="marcaId" required>
+                            <option th:each="x : ${empresa.marcas}" th:value="${x.id}" th:text="${x.nombre}" th:selected="${p != null and p.marcaId == x.id}">Marca</option>
+                        </select>
+                    </label>
+                    <label class="campo">
+                        <span>Título</span>
+                        <input type="text" name="titulo" th:value="${p?.titulo}" maxlength="100" required>
+                    </label>
+                    <label class="campo">
+                        <span>Texto</span>
+                        <input type="text" name="texto" th:value="${p?.texto}" maxlength="200" required>
+                    </label>
+                    <fieldset class="grupo">
+                        <legend>Secciones donde se mostrará</legend>
+                        <div class="opciones">
+                            <label th:each="sec : ${empresa.secciones}">
+                                <input type="checkbox" name="secciones" th:value="${sec}" th:checked="${p != null and #lists.contains(p.secciones, sec)}">
+                                <span th:switch="${sec}">
+                                    <span th:case="'INICIO'">Página de inicio</span>
+                                    <span th:case="'BUSQUEDA'">Búsqueda de eventos</span>
+                                    <span th:case="'EVENTO'">Eventos donde está presente la marca</span>
+                                    <span th:case="*">Comunidad</span>
+                                </span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <label class="opcion"><input type="checkbox" name="activo" value="true" th:checked="${p == null or p.activo}"><span>Publicidad activa</span></label>
+                    <button type="submit" class="boton boton--primario">Guardar publicidad</button>
+                    </form>
+                </details>
+                <details class="aporte">
+                    <summary>Cambiar imagen</summary>
+                    <form th:action="@{/empresa/publicidades/{id}/imagen(id=${p.id})}" method="post" enctype="multipart/form-data" class="formulario">
+                        <label class="campo">
+                        <span>Imagen (JPG o PNG, máximo 3 MB)</span>
+                        <input type="file" name="archivo" accept="image/jpeg,image/png" required>
+                    </label>
+                        <button type="submit" class="boton boton--primario">Subir imagen</button>
+                    </form>
+                </details>
+                <details class="aporte">
+                    <summary>Eliminar publicidad</summary>
+                    <form th:action="@{/empresa/publicidades/{id}/eliminar(id=${p.id})}" method="post" class="formulario">
+                        <button type="submit" class="boton boton--peligro">Sí, eliminar</button>
+                    </form>
+                </details>
+            </article>
+        </div>
+        <p th:if="${#lists.isEmpty(empresa.marcas)}" class="subtitulo">Crea primero una marca para agregar publicidad.</p>
+        <details class="panel aporte" th:with="p=${null}" th:unless="${#lists.isEmpty(empresa.marcas)}">
+            <summary>Agregar publicidad</summary>
+            <form th:action="@{/empresa/publicidades}" method="post" class="formulario">
+                    <label class="campo">
+                        <span>Marca</span>
+                        <select name="marcaId" required>
+                            <option th:each="x : ${empresa.marcas}" th:value="${x.id}" th:text="${x.nombre}" th:selected="${p != null and p.marcaId == x.id}">Marca</option>
+                        </select>
+                    </label>
+                    <label class="campo">
+                        <span>Título</span>
+                        <input type="text" name="titulo" th:value="${p?.titulo}" maxlength="100" required>
+                    </label>
+                    <label class="campo">
+                        <span>Texto</span>
+                        <input type="text" name="texto" th:value="${p?.texto}" maxlength="200" required>
+                    </label>
+                    <fieldset class="grupo">
+                        <legend>Secciones donde se mostrará</legend>
+                        <div class="opciones">
+                            <label th:each="sec : ${empresa.secciones}">
+                                <input type="checkbox" name="secciones" th:value="${sec}" th:checked="${p != null and #lists.contains(p.secciones, sec)}">
+                                <span th:switch="${sec}">
+                                    <span th:case="'INICIO'">Página de inicio</span>
+                                    <span th:case="'BUSQUEDA'">Búsqueda de eventos</span>
+                                    <span th:case="'EVENTO'">Eventos donde está presente la marca</span>
+                                    <span th:case="*">Comunidad</span>
+                                </span>
+                            </label>
+                        </div>
+                    </fieldset>
+                    <label class="opcion"><input type="checkbox" name="activo" value="true" th:checked="${p == null or p.activo}"><span>Publicidad activa</span></label>
+                <button type="submit" class="boton boton--primario">Crear publicidad</button>
+            </form>
+        </details>
+    </section>
+</main>
+
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

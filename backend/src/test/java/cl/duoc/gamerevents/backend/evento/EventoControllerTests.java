@@ -2,6 +2,7 @@ package cl.duoc.gamerevents.backend.evento;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -10,8 +11,10 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 
 import cl.duoc.gamerevents.backend.Datos;
+import cl.duoc.gamerevents.backend.comunidad.NoEncontradoException;
 import cl.duoc.gamerevents.backend.evento.EventoDtos.EventoDetalle;
 import cl.duoc.gamerevents.backend.evento.EventoDtos.EventoResumen;
 import cl.duoc.gamerevents.backend.evento.EventoDtos.Filtros;
@@ -24,7 +27,7 @@ class EventoControllerTests {
 
     @Test
     void entregaInicioFiltrosYBusqueda() {
-        Inicio inicio = new Inicio(List.of(), List.of(), List.of());
+        Inicio inicio = new Inicio(List.of(), List.of(), List.of(), List.of());
         Filtros filtros = new Filtros(List.of(), List.of(), List.of(), List.of(), List.of());
         FiltroBusqueda filtro = new FiltroBusqueda("copa", null, null, null, null, null, null);
         List<EventoResumen> encontrados = List.of(EventoResumen.de(Datos.evento(1L)));
@@ -34,6 +37,14 @@ class EventoControllerTests {
         assertSame(inicio, controller.inicio());
         assertSame(filtros, controller.filtros());
         assertSame(encontrados, controller.buscar(filtro));
+    }
+
+    @Test
+    void portadaDelEvento() {
+        when(service.portada(1L)).thenReturn(Optional.of(new FotoContenido(new byte[] {7}, "image/png")));
+        when(service.portada(2L)).thenReturn(Optional.empty());
+        assertEquals(MediaType.IMAGE_PNG, controller.portada(1L).getHeaders().getContentType());
+        assertThrows(NoEncontradoException.class, () -> controller.portada(2L));
     }
 
     @Test

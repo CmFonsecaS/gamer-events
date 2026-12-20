@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
+import cl.duoc.gamerevents.backend.comunidad.NoEncontradoException;
 import cl.duoc.gamerevents.backend.evento.EventoDtos.EventoDetalle;
 import cl.duoc.gamerevents.backend.evento.EventoDtos.EventoResumen;
 import cl.duoc.gamerevents.backend.evento.EventoDtos.Filtros;
@@ -42,6 +43,11 @@ public class EventoController {
     @GetMapping("/api/publico/eventos")
     public List<EventoResumen> buscar(@Valid FiltroBusqueda filtro) {
         return service.buscar(filtro);
+    }
+
+    @GetMapping("/api/publico/eventos/{id}/portada")
+    public ResponseEntity<byte[]> portada(@PathVariable @Positive Long id) {
+        return service.portada(id).map(FotoContenido::comoRespuesta).orElseThrow(NoEncontradoException::new);
     }
 
     @GetMapping("/api/eventos/{id}")

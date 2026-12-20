@@ -34,7 +34,7 @@ class EventoControllerTests {
     private final ExtendedModelMap model = new ExtendedModelMap();
 
     private static UsuarioSesion sesion(int segundos) {
-        return new UsuarioSesion("ana", "Ana", "USER", "jwt", Instant.now().plusSeconds(segundos));
+        return new UsuarioSesion("ana", "Ana", "USER", "jwt", Instant.now().plusSeconds(segundos), "r");
     }
 
     @Test

@@ -26,12 +26,12 @@ class AuthDtosTests {
     void validaCamposObligatoriosYLargos() {
         assertTrue(validador.validate(new LoginRequest("jugador1", "clave")).isEmpty());
         assertEquals(2, validador.validate(new LoginRequest(" ", null)).size());
-        assertEquals(2, validador.validate(new LoginRequest("u".repeat(51), "p".repeat(101))).size());
+        assertEquals(2, validador.validate(new LoginRequest("u".repeat(121), "p".repeat(101))).size());
     }
 
     @Test
     void laRespuestaConservaLosDatosDeLaSesion() {
-        LoginResponse r = new LoginResponse("t", "Bearer", 1800, "Jugador", "USER");
+        LoginResponse r = new LoginResponse("t", "Bearer", 1800, "jugador1", "Jugador", "USER", "r");
         assertEquals("t", r.token());
         assertEquals("Bearer", r.tipo());
         assertEquals(1800, r.expiraEnSegundos());

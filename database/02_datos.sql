@@ -8,12 +8,15 @@ SET NAMES utf8mb4;
 
 -- Usuarios de prueba:
 --   jugador1 / Gamer#2026      jugador2 / Duoc#Seguro26      jugador3 / Arena#Pixel26
---   moderador / Mod#Gamer2026  (rol ADMIN: puede eliminar comentarios de cualquier usuario)
-INSERT INTO usuario (username, password_hash, nombre, rol, activo) VALUES
-  ('jugador1', '$2a$12$Yq/T10c74EtHkU./UsWy9eXJ.Bfwnqvm2ZCIez.6zax.clpTH7XJ2', 'Jugador Uno', 'USER', TRUE),
-  ('jugador2', '$2a$12$nfWiF65BaYnDRKIWrOr5x.97uYzELtSxn5hkoF/2sKdVxD0TqM4T6', 'Jugador Dos', 'USER', TRUE),
-  ('jugador3', '$2a$12$CHJMgoiLhZ.lJy2qUEak7OVHF7AtMcepXt2HRvS3/XBcXkwjj30Ym', 'Jugador Tres', 'USER', TRUE),
-  ('moderador', '$2a$12$SUVeSOIoGQuVv56/CmEjYO1Uy0VbyeJqnsxH6gJYXxalhX8LA2z3q', 'Moderador Gamer Events', 'ADMIN', TRUE);
+--   moderador / Mod#Gamer2026  (rol ADMIN: modera comentarios y eventos, y elige los destacados)
+--   empresa1 / Marca#Gamer26   empresa2 / Rival#Brand26      (rol EMPRESA: marcas y publicidad)
+INSERT INTO usuario (username, password_hash, nombre, rol, activo, email) VALUES
+  ('jugador1', '$2a$12$Yq/T10c74EtHkU./UsWy9eXJ.Bfwnqvm2ZCIez.6zax.clpTH7XJ2', 'Jugador Uno', 'USER', TRUE, 'jugador1@gamerevents.example'),
+  ('jugador2', '$2a$12$nfWiF65BaYnDRKIWrOr5x.97uYzELtSxn5hkoF/2sKdVxD0TqM4T6', 'Jugador Dos', 'USER', TRUE, 'jugador2@gamerevents.example'),
+  ('jugador3', '$2a$12$CHJMgoiLhZ.lJy2qUEak7OVHF7AtMcepXt2HRvS3/XBcXkwjj30Ym', 'Jugador Tres', 'USER', TRUE, 'jugador3@gamerevents.example'),
+  ('moderador', '$2a$12$SUVeSOIoGQuVv56/CmEjYO1Uy0VbyeJqnsxH6gJYXxalhX8LA2z3q', 'Moderador Gamer Events', 'ADMIN', TRUE, 'moderador@gamerevents.example'),
+  ('empresa1', '$2a$12$Y27GCCN1fu7vG77tR0jyK.GQJI9y2QOX2IJxQg7CZ6xNRMdP24ve6', 'Carla Fuentes', 'EMPRESA', TRUE, 'empresa1@gamerevents.example'),
+  ('empresa2', '$2a$12$s8EFIPZSNQ3zudIMM6NwKu2juHpaHOIGZa8HQ4oyfdGTXc.UG3z8K', 'Diego Rivas', 'EMPRESA', TRUE, 'empresa2@gamerevents.example');
 
 INSERT INTO categoria (nombre) VALUES ('Torneo'), ('LAN Party'), ('Convención'), ('Meetup'), ('Taller'), ('Maratón benéfica');
 
@@ -33,6 +36,16 @@ INSERT INTO videojuego (nombre, genero) VALUES
   ('Clash Royale', 'Estrategia móvil'),
   ('Minecraft', 'Sandbox'),
   ('Super Mario Odyssey', 'Plataformas');
+
+INSERT INTO perfil (usuario_id, avatar, avisar_eventos, avisar_comentarios, avisar_promociones) VALUES
+  (1, 'dragon', TRUE, TRUE, TRUE),
+  (2, 'robot', TRUE, TRUE, FALSE),
+  (3, 'ninja', FALSE, TRUE, FALSE),
+  (4, 'corona', TRUE, TRUE, FALSE),
+  (5, 'nave', FALSE, TRUE, FALSE),
+  (6, 'mando', FALSE, TRUE, FALSE);
+
+INSERT INTO perfil_videojuego (usuario_id, videojuego_id) VALUES (1, 1), (1, 12), (2, 7), (2, 11), (3, 14);
 
 INSERT INTO organizador (nombre, email, sitio_web) VALUES
   ('Andes Esports', 'contacto@andes-esports.example', 'https://andes-esports.example'),
@@ -106,10 +119,48 @@ INSERT INTO evento_foto (evento_id, url, descripcion, orden) VALUES
   (15, '/img/eventos/speedrun-maraton-solidaria-2.svg', 'Zona de juego - Maratón Solidaria de Speedruns', 2),
   (15, '/img/eventos/speedrun-maraton-solidaria-3.svg', 'Comunidad y premiación - Maratón Solidaria de Speedruns', 3);
 
-INSERT INTO banner (titulo, texto, imagen, activo, orden) VALUES
-  ('HyperByte Store', '20% de descuento en periféricos con el código GAMEREVENTS', '/img/banners/hyperbyte.svg', TRUE, 1),
-  ('NovaNet Fibra Gamer', 'Ping bajo y 1 Gbps simétrico para tus torneos online', '/img/banners/novanet.svg', TRUE, 2),
-  ('Pixel Fest 2026', 'Entradas a la venta: 18 al 20 de diciembre en Santiago', '/img/banners/pixelfest.svg', TRUE, 3);
+-- Eventos destacados en la página de inicio.
+UPDATE evento SET destacado = TRUE WHERE id IN (5, 7, 12, 11);
+
+-- Servicios disponibles (los eventos online no los necesitan).
+UPDATE evento SET estacionamiento = TRUE, locomocion_colectiva = TRUE, servicio_comida = TRUE,
+  detalle_servicios = 'Metro y buses a pasos del recinto. Estacionamiento pagado.' WHERE id IN (1, 4, 5, 13);
+UPDATE evento SET locomocion_colectiva = TRUE, servicio_comida = TRUE, alojamiento = TRUE,
+  detalle_servicios = 'Convenio con hostales cercanos para quienes viajan.' WHERE id IN (2, 7, 10, 11);
+UPDATE evento SET locomocion_colectiva = TRUE, estacionamiento = TRUE WHERE id IN (9, 14);
+
+INSERT INTO evento_expositor (evento_id, orden, nombre, tema) VALUES
+  (1, 0, 'Valentina "Kiri" Soto', 'Relatora principal de la final'),
+  (1, 1, 'Matías Olguín', 'Entrenamiento de equipos amateur'),
+  (5, 0, 'Camila Reyes', 'Desarrollo de videojuegos indie en Chile'),
+  (5, 1, 'Ignacio Paredes', 'Cómo funciona una consola retro por dentro'),
+  (5, 2, 'Fernanda Lagos', 'Jurado del concurso de cosplay'),
+  (7, 0, 'Nicolás Ferreyra', 'Exhibición de Street Fighter 6'),
+  (7, 1, 'Lucía Méndez', 'Historia de la escena de juegos de pelea'),
+  (8, 0, 'Andrés Bravo', 'Introducción a UEFN'),
+  (11, 0, 'Sofía Carranza', 'Análisis de personajes de Tekken 8'),
+  (14, 0, 'Javier Muñoz', 'Lógica con Redstone'),
+  (15, 0, 'Paula Riquelme', 'Rutas de speedrun de Super Mario Odyssey');
+
+-- Empresas, marcas, eventos donde están presentes y publicidad por sección del sitio.
+INSERT INTO empresa (usuario_id, nombre, sitio_web) VALUES
+  (5, 'Gamer Brands SpA', 'https://gamerbrands.example'),
+  (6, 'NovaNet Chile', 'https://novanet.example');
+
+INSERT INTO marca (empresa_id, nombre, descripcion, sitio_web) VALUES
+  (1, 'HyperByte Store', 'Tienda de periféricos y componentes para jugadores.', 'https://hyperbyte.example'),
+  (2, 'NovaNet Fibra Gamer', 'Internet de fibra óptica con baja latencia.', 'https://novanet.example'),
+  (1, 'Pixel Fest', 'La convención gamer de fin de año.', 'https://pixelfest.example');
+
+INSERT INTO marca_evento (marca_id, evento_id) VALUES (1, 1), (1, 5), (1, 7), (2, 3), (2, 12), (3, 5);
+
+INSERT INTO publicidad (marca_id, titulo, texto, imagen, activo) VALUES
+  (1, 'HyperByte Store', '20% de descuento en periféricos con el código GAMEREVENTS', '/img/banners/hyperbyte.svg', TRUE),
+  (2, 'NovaNet Fibra Gamer', 'Ping bajo y 1 Gbps simétrico para tus torneos online', '/img/banners/novanet.svg', TRUE),
+  (3, 'Pixel Fest 2026', 'Entradas a la venta: 18 al 20 de diciembre en Santiago', '/img/banners/pixelfest.svg', TRUE);
+
+INSERT INTO publicidad_seccion (publicidad_id, seccion) VALUES
+  (1, 'INICIO'), (1, 'EVENTO'), (1, 'BUSQUEDA'), (2, 'INICIO'), (2, 'EVENTO'), (2, 'COMUNIDAD'), (3, 'INICIO');
 
 -- Comentarios, valoraciones y publicaciones compartidas de ejemplo.
 INSERT INTO comentario (evento_id, usuario_id, texto, fecha_creacion) VALUES

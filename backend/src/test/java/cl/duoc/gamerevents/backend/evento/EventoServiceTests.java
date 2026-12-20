@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -20,7 +21,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
 import cl.duoc.gamerevents.backend.Datos;
-import cl.duoc.gamerevents.backend.evento.EventoDtos.BannerDto;
 import cl.duoc.gamerevents.backend.evento.EventoDtos.Filtros;
 import cl.duoc.gamerevents.backend.evento.EventoDtos.Inicio;
 import cl.duoc.gamerevents.backend.evento.EventoDtos.Opcion;
@@ -30,23 +30,29 @@ class EventoServiceTests {
     private final EventoRepository eventos = mock(EventoRepository.class);
     private final VideojuegoRepository videojuegos = mock(VideojuegoRepository.class);
     private final CategoriaRepository categorias = mock(CategoriaRepository.class);
-    private final BannerRepository banners = mock(BannerRepository.class);
     private final EventoFotoRepository fotos = mock(EventoFotoRepository.class);
-    private final EventoService service = new EventoService(eventos, videojuegos, categorias, banners, fotos);
+    private final EventoService service = new EventoService(eventos, videojuegos, categorias, fotos);
 
     @Test
-    void inicioReuneRecientesPopularesYBanners() {
-        Banner banner = new Banner();
-        Datos.con(banner, "titulo", "Tienda");
-        Datos.con(banner, "texto", "Oferta");
-        Datos.con(banner, "imagen", "/img/b.svg");
+    void inicioReuneProximosDestacadosRecientesYPopulares() {
+        when(eventos.findByFechaFinAfterOrderByFechaInicioAsc(any(), any())).thenReturn(List.of(Datos.evento(3L)));
+        when(eventos.findByDestacadoTrueAndFechaFinAfterOrderByFechaInicioAsc(any(), any()))
+                .thenReturn(List.of(Datos.evento(4L)));
         when(eventos.findAllByOrderByFechaPublicacionDesc(any())).thenReturn(List.of(Datos.evento(1L)));
         when(eventos.findAllByOrderByInscritosDesc(any())).thenReturn(List.of(Datos.evento(2L)));
-        when(banners.findByActivoTrueOrderByOrdenAsc()).thenReturn(List.of(banner));
         Inicio inicio = service.inicio();
+        assertEquals(3L, inicio.proximos().get(0).id());
+        assertEquals(4L, inicio.destacados().get(0).id());
         assertEquals(1L, inicio.recientes().get(0).id());
         assertEquals(2L, inicio.populares().get(0).id());
-        assertEquals(List.of(new BannerDto("Tienda", "Oferta", "/img/b.svg")), inicio.banners());
+    }
+
+    @Test
+    void laPortadaEsLaPrimeraFotoDelAutor() {
+        FotoContenido foto = new FotoContenido(new byte[] {7}, "image/png");
+        when(fotos.findPortada(eq(1L), any())).thenReturn(List.of(foto));
+        assertEquals(Optional.of(foto), service.portada(1L));
+        assertTrue(service.portada(2L).isEmpty());
     }
 
     /** El orden depende solo de la fecha: ningún país, juego u organizador aparece primero por preferencia. */

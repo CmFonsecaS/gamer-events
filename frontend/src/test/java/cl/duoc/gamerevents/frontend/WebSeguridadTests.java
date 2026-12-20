@@ -33,7 +33,9 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import cl.duoc.gamerevents.frontend.api.ApiModels.Banner;
+import cl.duoc.gamerevents.frontend.api.ApiModels.Expositor;
+import cl.duoc.gamerevents.frontend.api.ApiModels.Publicidad;
+import cl.duoc.gamerevents.frontend.api.ApiModels.Servicios;
 import cl.duoc.gamerevents.frontend.api.ApiModels.ComunidadEvento;
 import cl.duoc.gamerevents.frontend.api.ApiModels.EventoDetalle;
 import cl.duoc.gamerevents.frontend.api.ApiModels.EventoResumen;
@@ -74,19 +76,24 @@ class WebSeguridadTests {
                 "ONLINE", FECHA, FECHA.plusHours(8), "Chile", "Santiago", null, enlace,
                 new Organizador("Org", "org@example.com", "https://example.com"), "Requisitos", "Inscripción",
                 0, 100, 40, "/img/eventos/copa-andes-valorant.svg",
-                List.of(new Foto(10L, "/img/eventos/copa-andes-valorant-1.svg", "Foto 1", null, false)));
+                List.of(new Foto(10L, "/img/eventos/copa-andes-valorant-1.svg", "Foto 1", null, false)),
+                new Servicios(true, false, true, false, "Metro cerca"), List.of(new Expositor("Kiri", "La final")),
+                "jugador1", true);
     }
 
     private static UsernamePasswordAuthenticationToken usuario(Instant expira) {
-        UsuarioSesion u = new UsuarioSesion("jugador1", "Jugador Uno", "USER", "token-de-prueba", expira);
+        UsuarioSesion u = new UsuarioSesion("jugador1", "Jugador Uno", "USER", "token-de-prueba", expira, "r");
         return UsernamePasswordAuthenticationToken.authenticated(u, null,
                 List.of(new SimpleGrantedAuthority("ROLE_USER")));
     }
 
     @BeforeEach
     void datos() {
-        when(backend.inicio()).thenReturn(new Inicio(List.of(resumen("Evento Reciente")),
-                List.of(resumen("Evento Popular")), List.of(new Banner("Tienda", "Oferta", "/img/banners/novanet.svg"))));
+        when(backend.inicio()).thenReturn(new Inicio(List.of(resumen("Evento Próximo")),
+                List.of(resumen("Evento Destacado")), List.of(resumen("Evento Reciente")),
+                List.of(resumen("Evento Popular"))));
+        when(backend.publicidad(anyString())).thenReturn(List.of(new Publicidad("Tienda", "Oferta",
+                "/img/banners/novanet.svg", "NovaNet", "https://novanet.example")));
         when(backend.filtros()).thenReturn(new Filtros(List.of(new Opcion(1L, "Valorant")),
                 List.of(new Opcion(1L, "Torneo")), List.of("Chile"), List.of("Santiago"),
                 List.of("PRESENCIAL", "ONLINE")));
@@ -101,6 +108,8 @@ class WebSeguridadTests {
     void inicioEsPublico() throws Exception {
         mvc.perform(get("/"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Evento Próximo")))
+                .andExpect(content().string(containsString("Evento Destacado")))
                 .andExpect(content().string(containsString("Evento Reciente")))
                 .andExpect(content().string(containsString("Evento Popular")))
                 .andExpect(content().string(containsString("Tienda")))
@@ -119,7 +128,7 @@ class WebSeguridadTests {
 
     @Test
     void detalleConRolNoAutorizadoEsRechazado() throws Exception {
-        UsuarioSesion u = new UsuarioSesion("x", "X", "INVITADO", "t", Instant.now().plusSeconds(600));
+        UsuarioSesion u = new UsuarioSesion("x", "X", "INVITADO", "t", Instant.now().plusSeconds(600), "r");
         var auth = UsernamePasswordAuthenticationToken.authenticated(u, null,
                 List.of(new SimpleGrantedAuthority("ROLE_INVITADO")));
         mvc.perform(get("/eventos/1").with(authentication(auth)))
@@ -156,6 +165,10 @@ class WebSeguridadTests {
                 .andExpect(content().string(containsString("Copa Andes")))
                 .andExpect(content().string(containsString("https://meet.example.com/sala")))
                 .andExpect(content().string(containsString("Foto 1")))
+                .andExpect(content().string(containsString("Kiri")))
+                .andExpect(content().string(containsString("Metro cerca")))
+                .andExpect(content().string(containsString("Eliminar evento")))
+                .andExpect(content().string(not(containsString("Quitar de destacados"))))
                 // El JWT nunca llega al navegador.
                 .andExpect(content().string(not(containsString("token-de-prueba"))));
         verify(backend).detalle(eq(1L), eq("token-de-prueba"));
@@ -196,7 +209,7 @@ class WebSeguridadTests {
     @Test
     void loginCorrectoCreaSesion() throws Exception {
         when(backend.login("jugador1", "Gamer#2026"))
-                .thenReturn(new LoginResponse("jwt", "Bearer", 1800, "Jugador Uno", "USER"));
+                .thenReturn(new LoginResponse("jwt", "Bearer", 1800, "jugador1", "Jugador Uno", "USER", "r"));
         mvc.perform(post("/login").param("username", "jugador1").param("password", "Gamer#2026").with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/eventos"));

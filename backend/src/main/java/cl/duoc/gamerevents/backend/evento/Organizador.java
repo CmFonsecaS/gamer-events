@@ -20,6 +20,15 @@ public class Organizador {
     @Column(name = "sitio_web")
     private String sitioWeb;
 
+    public Organizador() {
+    }
+
+    public Organizador(String nombre, String email, String sitioWeb) {
+        this.nombre = nombre;
+        this.email = email;
+        this.sitioWeb = sitioWeb;
+    }
+
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
     public String getEmail() { return email; }

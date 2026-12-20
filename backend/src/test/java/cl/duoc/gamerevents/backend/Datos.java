@@ -31,6 +31,7 @@ public final class Datos {
         con(u, "username", username);
         con(u, "passwordHash", "hash-" + username);
         con(u, "nombre", "Nombre de " + username);
+        con(u, "email", username + "@example.com");
         con(u, "rol", rol);
         return con(u, "activo", activo);
     }

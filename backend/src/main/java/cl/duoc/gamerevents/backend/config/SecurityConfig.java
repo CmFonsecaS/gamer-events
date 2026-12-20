@@ -16,6 +16,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -27,15 +28,14 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 import cl.duoc.gamerevents.backend.auth.JwtService;
+import cl.duoc.gamerevents.backend.auth.ValidadorSesion;
 
 /**
  * Seguridad del backend (API REST sin estado):
  * - Toda petición que cambia datos exige token CSRF (cookie XSRF-TOKEN + encabezado X-XSRF-TOKEN).
- * - POST /login y GET /api/publico/** son públicos.
- * - GET /api/eventos/** y /api/comunidad/** exigen un JWT válido (firma, emisor y vigencia) con el
- *   permiso eventos.leer.
- * - POST, PUT y DELETE en /api/eventos/** (fotos, videos, comentarios, valoraciones y compartidos)
- *   exigen además el permiso comunidad.escribir.
+ * - Son públicos el login, el registro, la renovación y el cierre de sesión, y GET /api/publico/**.
+ * - El resto exige un JWT válido (firma, emisor, vigencia y sesión abierta) con el permiso de cada
+ *   operación. Los permisos dependen del rol de la cuenta (ver JwtService).
  * - Todo lo demás se rechaza.
  */
 @Configuration
@@ -46,10 +46,19 @@ public class SecurityConfig {
     SecurityFilterChain apiSecurity(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.POST, "/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/login", "/api/registro", "/api/sesion/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/publico/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/eventos/**", "/api/comunidad/**")
                     .hasAuthority("SCOPE_" + JwtService.SCOPE_EVENTOS)
+                .requestMatchers("/api/perfil").hasAuthority("SCOPE_" + JwtService.SCOPE_PERFIL)
+                .requestMatchers("/api/empresa", "/api/empresa/**")
+                    .hasAuthority("SCOPE_" + JwtService.SCOPE_PUBLICIDAD)
+                .requestMatchers(HttpMethod.POST, "/api/eventos")
+                    .hasAuthority("SCOPE_" + JwtService.SCOPE_PUBLICAR)
+                .requestMatchers(HttpMethod.DELETE, "/api/eventos/*")
+                    .hasAuthority("SCOPE_" + JwtService.SCOPE_PUBLICAR)
+                .requestMatchers(HttpMethod.PUT, "/api/eventos/*/destacado")
+                    .hasAuthority("SCOPE_" + JwtService.SCOPE_MODERAR)
                 .requestMatchers(HttpMethod.POST, "/api/eventos/*/fotos", "/api/eventos/*/videos",
                         "/api/eventos/*/comentarios", "/api/eventos/*/compartidos")
                     .hasAuthority("SCOPE_" + JwtService.SCOPE_COMUNIDAD)
@@ -101,9 +110,11 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey jwtKey, @Value("${app.jwt.issuer}") String issuer) {
+    JwtDecoder jwtDecoder(SecretKey jwtKey, @Value("${app.jwt.issuer}") String issuer,
+            ValidadorSesion validadorSesion) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(issuer), validadorSesion));
         return decoder;
     }
 }

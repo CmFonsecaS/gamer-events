@@ -15,7 +15,8 @@ class FotoContenidoTests {
         assertEquals(a.hashCode(), igual.hashCode());
         assertNotEquals(a, new FotoContenido(new byte[] {9}, "image/png"));
         assertNotEquals(a, new FotoContenido(new byte[] {1, 2}, "image/jpeg"));
-        assertNotEquals(a, "otra cosa");
+        Object otroTipo = "otra cosa";
+        assertNotEquals(a, otroTipo);
     }
 
     @Test

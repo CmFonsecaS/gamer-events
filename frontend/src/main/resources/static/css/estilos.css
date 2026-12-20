@@ -102,7 +102,7 @@ h2 { font-size: 1.35rem; }
 .banner { margin: 0; position: relative; border-radius: var(--radio); overflow: hidden; border: 1px solid var(--borde); box-shadow: var(--sombra); }
 .banner img { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; }
 .banner figcaption { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--panel); }
-.banner figcaption span:last-child { color: var(--texto-2); font-size: .92rem; }
+.banner figcaption span { color: var(--texto-2); font-size: .92rem; }
 .banner__tag { align-self: flex-start; font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--amarillo); }
 
 /* ---------- Tarjetas ---------- */
@@ -139,7 +139,7 @@ h2 { font-size: 1.35rem; }
 .campo { display: flex; flex-direction: column; gap: 6px; }
 .campo--ancho { grid-column: span 2; }
 .campo--completo { grid-column: 1 / -1; }
-.campo label { font-size: .85rem; font-weight: 600; color: var(--texto-2); }
+.campo label, label.campo > span { font-size: .85rem; font-weight: 600; color: var(--texto-2); }
 input, select {
     font: inherit; color: var(--texto); background: var(--fondo); border: 1px solid var(--borde);
     border-radius: 10px; padding: .6em .75em; width: 100%;
@@ -174,7 +174,7 @@ input[type="date"] { color-scheme: dark; }
 .ficha dl { margin: 0; display: grid; gap: 4px; }
 .ficha dt { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-2); margin-top: 8px; }
 .ficha dd { margin: 0; overflow-wrap: anywhere; }
-.ficha dd::first-letter { text-transform: uppercase; }
+.ficha dd.fecha::first-letter { text-transform: uppercase; }
 .ficha small { color: var(--texto-2); }
 meter { width: 100%; height: 12px; display: block; margin: 4px 0; }
 
@@ -242,6 +242,34 @@ textarea:focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px;
 .login { display: grid; place-items: center; padding: 48px 0; }
 .login__panel { width: min(420px, 100%); }
 .login__form { display: grid; gap: 14px; margin-top: 16px; }
+
+/* ---------- Cuentas, publicación y empresa ---------- */
+fieldset { min-width: 0; }
+fieldset.filtros legend, .grupo legend { font-weight: 700; color: var(--cian); padding: 0 6px; }
+.grupo { border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; margin: 0; }
+.opciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 14px; }
+.opciones--lista { grid-template-columns: 1fr; }
+.opciones label, .opcion { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+input[type="checkbox"], input[type="radio"] { width: auto; accent-color: var(--cian); }
+input[type="datetime-local"] { color-scheme: dark; }
+.boton--peligro { background: transparent; border-color: var(--rojo); color: var(--rojo); }
+.boton--peligro:hover { background: rgba(248, 113, 113, .12); }
+.chip--destacado { color: var(--amarillo); border-color: var(--amarillo); }
+a.nav__saludo { text-decoration: none; }
+a.nav__saludo:hover { color: var(--texto); }
+.perfil__cabecera { display: flex; align-items: center; gap: 18px; }
+.perfil__cabecera h1, .perfil__cabecera p { margin: 0; }
+.avatares { display: flex; flex-wrap: wrap; gap: 10px; }
+.avatares input { position: absolute; opacity: 0; }
+.avatares img { border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+.avatares input:checked + img { border-color: var(--cian); }
+.avatares input:focus-visible + img { outline: 3px solid var(--magenta); outline-offset: 2px; }
+.expositores, .servicios { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.expositores li { display: grid; gap: 2px; border-left: 3px solid var(--magenta); padding-left: 12px; }
+.expositores span, .expositores small { color: var(--texto-2); font-size: .92rem; }
+.expositores + .banners { margin-top: 16px; }
+.gestion { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px; align-items: start; }
+.gestion__imagen { width: 100%; aspect-ratio: 4 / 1; object-fit: cover; border-radius: 10px; margin-bottom: 10px; }
 
 /* ---------- Error ---------- */
 .error-pagina { text-align: center; padding: 72px 0; }

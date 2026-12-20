@@ -27,6 +27,7 @@ class ValoracionTests {
         assertEquals(clave.hashCode(), igual.hashCode());
         assertNotEquals(clave, new Valoracion.Clave(9L, 2L));
         assertNotEquals(clave, new Valoracion.Clave(1L, 9L));
-        assertNotEquals(clave, "otra cosa");
+        Object otroTipo = "otra cosa";
+        assertNotEquals(clave, otroTipo);
     }
 }

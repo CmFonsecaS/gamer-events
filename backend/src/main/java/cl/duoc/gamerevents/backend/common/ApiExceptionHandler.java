@@ -2,6 +2,7 @@ package cl.duoc.gamerevents.backend.common;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -49,6 +50,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail archivoMuyGrande(MaxUploadSizeExceededException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, "La imagen supera el tamaño máximo de 3 MB.");
+    }
+
+    /** Dos solicitudes simultáneas con el mismo dato único: la base de datos rechaza la segunda. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail datoRepetido(DataIntegrityViolationException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Ya existe un registro con esos datos.");
     }
 
     @ExceptionHandler(LimiteAlcanzadoException.class)

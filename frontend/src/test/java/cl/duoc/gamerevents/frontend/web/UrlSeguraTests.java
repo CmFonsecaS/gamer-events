@@ -13,7 +13,8 @@ class UrlSeguraTests {
     private final UrlSegura segura = new UrlSegura();
 
     @ParameterizedTest
-    @ValueSource(strings = {"/img/eventos/copa-andes.svg", "/img/a.png", "/img/a.jpg", "/img/a.jpeg", "/img/a.webp"})
+    @ValueSource(strings = {"/img/eventos/copa-andes.svg", "/img/a.png", "/img/a.jpg", "/img/a.jpeg", "/img/a.webp",
+            "/eventos/12/portada", "/publicidad/3/imagen"})
     void aceptaImagenesDelSitio(String ruta) {
         assertEquals(ruta, segura.imagen(ruta));
     }
@@ -21,7 +22,7 @@ class UrlSeguraTests {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"https://evil.example/a.png", "/img/../secreto.png", "/img/..png", "/img/a.exe",
-            "javascript:alert(1)"})
+            "javascript:alert(1)", "/eventos/x/portada", "/publicidad/3/imagen/../x", "//evil/eventos/1/portada"})
     void reemplazaCualquierOtraImagen(String ruta) {
         assertEquals("/img/sin-imagen.svg", segura.imagen(ruta));
     }

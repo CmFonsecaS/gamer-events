@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Mi perfil' + ' | Gamer Events'">Mi perfil | Gamer Events</title>
+    <th:block th:replace="~{fragments :: recursos}"></th:block>
+</head>
+<body>
+<header th:replace="~{fragments :: cabecera}"></header>
+
+<main class="contenedor seccion">
+    <div class="perfil__cabecera">
+        <img th:with="ruta=${@urlSegura.imagen('/img/avatares/' + perfil.avatar + '.svg')}" th:src="@{${ruta}}" alt="" width="96" height="96">
+        <div>
+            <h1 th:text="${perfil.username}">usuario</h1>
+            <p class="subtitulo" th:text="${perfil.nombre} + ' · ' + ${perfil.email}">Nombre · correo</p>
+        </div>
+    </div>
+    <p th:if="${ok}" class="aviso aviso--ok" role="status" th:text="${ok}">Acción realizada.</p>
+    <p th:if="${error}" class="aviso aviso--error" role="alert" th:text="${error}">Error.</p>
+
+    <div class="detalle">
+        <section class="panel">
+            <h2>Editar perfil</h2>
+            <form th:action="@{/perfil}" method="post" class="formulario">
+            <div class="campo">
+                <label for="username">Nombre de usuario</label>
+                <input type="text" id="username" name="username" th:value="${perfil.username}" minlength="3" maxlength="30" required>
+            </div>
+            <div class="campo">
+                <label for="nombre">Nombre</label>
+                <input type="text" id="nombre" name="nombre" th:value="${perfil.nombre}" maxlength="100" required>
+            </div>
+
+                <fieldset class="grupo">
+                    <legend>Avatar</legend>
+                    <div class="avatares">
+                        <label th:each="a : ${perfil.avatares}" th:title="${a}">
+                            <input type="radio" name="avatar" th:value="${a}" th:checked="${a == perfil.avatar}" required>
+                            <img th:with="ruta=${@urlSegura.imagen('/img/avatares/' + a + '.svg')}" th:src="@{${ruta}}" th:alt="${a}" width="64" height="64">
+                        </label>
+                    </div>
+                </fieldset>
+                <fieldset class="grupo">
+                    <legend>Juegos de interés (hasta 10)</legend>
+                    <div class="opciones">
+                        <label th:each="v : ${videojuegos}">
+                            <input type="checkbox" name="juegos" th:value="${v.id}" th:checked="${#lists.contains(perfil.juegos, v.id)}">
+                            <span th:text="${v.nombre}">Juego</span>
+                        </label>
+                    </div>
+                </fieldset>
+                <fieldset class="grupo">
+                    <legend>Notificaciones</legend>
+                    <div class="opciones opciones--lista">
+                        <label><input type="checkbox" name="avisarEventos" value="true" th:checked="${perfil.avisarEventos}"><span>Próximos eventos de mis juegos</span></label>
+                        <label><input type="checkbox" name="avisarComentarios" value="true" th:checked="${perfil.avisarComentarios}"><span>Comentarios en los eventos que publiqué</span></label>
+                        <label><input type="checkbox" name="avisarPromociones" value="true" th:checked="${perfil.avisarPromociones}"><span>Promociones de marcas</span></label>
+                    </div>
+                </fieldset>
+                <button type="submit" class="boton boton--primario">Guardar cambios</button>
+            </form>
+        </section>
+        <aside class="panel" id="avisos">
+            <h2>Tus notificaciones</h2>
+            <ul class="expositores" th:unless="${#lists.isEmpty(perfil.avisos)}">
+                <li th:each="a : ${perfil.avisos}">
+                    <strong>
+                        <a th:if="${a.eventoId}" th:href="@{/eventos/{id}(id=${a.eventoId})}" th:text="${a.titulo}">Evento</a>
+                        <span th:unless="${a.eventoId}" th:text="${a.titulo}">Promoción</span>
+                    </strong>
+                    <span th:text="${a.detalle}">Detalle</span>
+                    <small th:if="${a.fecha}" th:text="${#temporals.format(a.fecha, 'd MMM yyyy, HH:mm')}">fecha</small>
+                </li>
+            </ul>
+            <p th:if="${#lists.isEmpty(perfil.avisos)}" class="subtitulo">No tienes novedades. Elige tus juegos de interés para enterarte de sus eventos.</p>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

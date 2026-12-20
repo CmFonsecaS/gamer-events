@@ -1,8 +1,8 @@
 # Despliegue completo de Gamer Events en una máquina virtual (AWS EC2).
 # Uso en la máquina virtual (desde la carpeta del proyecto, con el archivo .env completo):
 #   docker compose -f docker-compose.aws.yml up -d --build
-# Solo el frontend queda expuesto (puerto 80). El backend y MySQL se comunican por la red interna
-# de Docker y no publican puertos hacia Internet.
+# Solo Caddy queda expuesto (puertos 80 y 443) y entrega el sitio con HTTPS. El frontend, el backend
+# y MySQL se comunican por la red interna de Docker y no publican puertos hacia Internet.
 name: gamer-events
 
 services:
@@ -56,11 +56,30 @@ services:
       FRONTEND_ADDRESS: 0.0.0.0
       FRONTEND_PORT: 8090
       BACKEND_URL: http://backend:8091
-      PUBLIC_URL: ${PUBLIC_URL:?Definir PUBLIC_URL en .env (http://IP-publica)}
+      PUBLIC_URL: ${PUBLIC_URL:?Definir PUBLIC_URL en .env (https://dominio)}
+      COOKIE_SECURE: "true"
+      # El HTTPS termina en Caddy: así el frontend reconoce que la petición original era segura.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
       TZ: America/Santiago
-    ports:
-      - "80:8090"
     mem_limit: 768m
+
+  caddy:
+    image: caddy:2.10-alpine
+    container_name: gamer-events-caddy
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      DOMINIO: ${DOMINIO:?Definir DOMINIO en .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./aws/Caddyfile:/etc/caddy/Caddyfile:ro
+      - gamer-events-caddy-data:/data
+    mem_limit: 128m
 
 volumes:
   gamer-events-mysql-data:
+  # Conserva los certificados entre reinicios.
+  gamer-events-caddy-data:

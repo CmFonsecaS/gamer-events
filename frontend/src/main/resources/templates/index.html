@@ -16,25 +16,36 @@
             <p class="hero__texto">Encuentra competencias presenciales y online por videojuego, ciudad, fecha y modalidad.</p>
             <div class="hero__acciones">
                 <a th:href="@{/eventos/buscar}" class="boton boton--primario">Buscar eventos</a>
-                <a sec:authorize="isAnonymous()" th:href="@{/login}" class="boton boton--borde">Iniciar sesión</a>
+                <a sec:authorize="isAnonymous()" th:href="@{/registro}" class="boton boton--borde">Crear cuenta</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/eventos/nuevo}" class="boton boton--borde">Publicar un evento</a>
             </div>
             <p th:if="${param.salir != null}" class="aviso aviso--ok" role="status">Cerraste sesión correctamente.</p>
         </div>
     </section>
 
-    <section class="contenedor seccion" aria-labelledby="t-banners">
-        <h2 id="t-banners" class="oculto">Avisos comerciales</h2>
-        <div class="banners">
-            <figure class="banner" th:each="b : ${inicio.banners}" th:with="img=${@urlSegura.imagen(b.imagen)}">
-                <img th:src="@{${img}}" th:alt="${b.titulo}">
-                <figcaption>
-                    <span class="banner__tag">Publicidad</span>
-                    <strong th:text="${b.titulo}">Título</strong>
-                    <span th:text="${b.texto}">Texto</span>
-                </figcaption>
-            </figure>
+    <section class="contenedor seccion" aria-labelledby="t-proximos">
+        <div class="seccion__cabecera">
+            <h2 id="t-proximos">📅 Próximos eventos</h2>
         </div>
+        <div class="grilla">
+            <th:block th:each="e : ${inicio.proximos}"><article th:replace="~{fragments :: tarjeta(${e})}"></article></th:block>
+        </div>
+        <p th:if="${#lists.isEmpty(inicio.proximos)}" class="vacio">No hay eventos próximos por ahora.</p>
     </section>
+
+    <section class="contenedor seccion" aria-labelledby="t-destacados">
+        <div class="seccion__cabecera">
+            <h2 id="t-destacados">⭐ Eventos destacados</h2>
+        </div>
+        <div class="grilla">
+            <th:block th:each="e : ${inicio.destacados}"><article th:replace="~{fragments :: tarjeta(${e})}"></article></th:block>
+        </div>
+        <p th:if="${#lists.isEmpty(inicio.destacados)}" class="vacio">Pronto anunciaremos los eventos destacados.</p>
+    </section>
+
+    <div class="contenedor seccion">
+        <section th:replace="~{fragments :: publicidad(${publicidad})}"></section>
+    </div>
 
     <section class="contenedor seccion" aria-labelledby="t-recientes">
         <div class="seccion__cabecera">

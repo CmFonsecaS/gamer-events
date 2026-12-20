@@ -16,7 +16,7 @@ public final class EventoDtos {
         static EventoResumen de(Evento e) {
             return new EventoResumen(e.getId(), e.getNombre(), e.getResumen(), e.getVideojuego().getNombre(),
                     e.getCategoria().getNombre(), e.getModalidad(), e.getFechaInicio(), e.getPais(), e.getCiudad(),
-                    e.getPrecio(), e.getCupos(), e.getInscritos(), e.getImagenPortada());
+                    e.getPrecio(), e.getCupos(), e.getInscritos(), e.portada());
         }
     }
 
@@ -38,7 +38,8 @@ public final class EventoDtos {
             String generoVideojuego, String categoria, Modalidad modalidad, LocalDateTime fechaInicio,
             LocalDateTime fechaFin, String pais, String ciudad, String direccion, String enlaceAcceso,
             OrganizadorDto organizador, String requisitos, String infoInscripcion, int precio, int cupos,
-            int inscritos, String imagenPortada, List<Foto> fotos) {
+            int inscritos, String imagenPortada, List<Foto> fotos, Servicios servicios, List<Expositor> expositores,
+            String publicadoPor, boolean destacado) {
 
         static EventoDetalle de(Evento e, List<FotoInfo> fotos) {
             Organizador o = e.getOrganizador();
@@ -48,15 +49,14 @@ public final class EventoDtos {
                     e.getDireccion(), e.getEnlaceAcceso(),
                     new OrganizadorDto(o.getNombre(), o.getEmail(), o.getSitioWeb()),
                     e.getRequisitos(), e.getInfoInscripcion(), e.getPrecio(), e.getCupos(), e.getInscritos(),
-                    e.getImagenPortada(),
-                    fotos.stream().map(Foto::de).toList());
+                    e.portada(), fotos.stream().map(Foto::de).toList(), e.getServicios(),
+                    List.copyOf(e.getExpositores()), e.getUsuario() == null ? null : e.getUsuario().getUsername(),
+                    e.isDestacado());
         }
     }
 
-    public record BannerDto(String titulo, String texto, String imagen) {
-    }
-
-    public record Inicio(List<EventoResumen> recientes, List<EventoResumen> populares, List<BannerDto> banners) {
+    public record Inicio(List<EventoResumen> proximos, List<EventoResumen> destacados,
+            List<EventoResumen> recientes, List<EventoResumen> populares) {
     }
 
     public record Opcion(Long id, String nombre) {

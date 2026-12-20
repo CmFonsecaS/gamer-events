@@ -2,6 +2,7 @@ package cl.duoc.gamerevents.backend.auth;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,6 +22,16 @@ public class JwtService {
     public static final String SCOPE_EVENTOS = "eventos.leer";
     /** Permiso para aportar contenido: fotos, videos, comentarios, valoraciones y compartidos. */
     public static final String SCOPE_COMUNIDAD = "comunidad.escribir";
+    /** Permiso para ver y editar el perfil propio. */
+    public static final String SCOPE_PERFIL = "perfil.editar";
+    /** Permiso para publicar eventos y eliminar los propios. */
+    public static final String SCOPE_PUBLICAR = "eventos.publicar";
+    /** Permiso de moderación: destacar eventos. */
+    public static final String SCOPE_MODERAR = "eventos.moderar";
+    /** Permiso de las cuentas de empresa: marcas y publicidad. */
+    public static final String SCOPE_PUBLICIDAD = "publicidad.gestionar";
+    /** Identificador de la sesión a la que pertenece el token. */
+    public static final String CLAIM_SESION = "sid";
 
     private final JwtEncoder encoder;
     private final String issuer;
@@ -34,7 +45,7 @@ public class JwtService {
         this.duracion = Duration.ofMinutes(minutos);
     }
 
-    public String emitir(Usuario usuario) {
+    public String emitir(Usuario usuario, String sesionId) {
         Instant ahora = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(issuer)
@@ -42,11 +53,24 @@ public class JwtService {
                 .id(UUID.randomUUID().toString())
                 .issuedAt(ahora)
                 .expiresAt(ahora.plus(duracion))
-                .claim("scope", SCOPE_EVENTOS + " " + SCOPE_COMUNIDAD)
+                .claim("scope", String.join(" ", permisos(usuario.getRol())))
+                .claim(CLAIM_SESION, sesionId)
                 .claim("roles", List.of(usuario.getRol()))
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+
+    /** Permisos comunes a toda cuenta, más los propios de su rol. */
+    static List<String> permisos(String rol) {
+        List<String> permisos = new ArrayList<>(
+                List.of(SCOPE_EVENTOS, SCOPE_COMUNIDAD, SCOPE_PERFIL, SCOPE_PUBLICAR));
+        if (Usuario.ROL_ADMIN.equals(rol)) {
+            permisos.add(SCOPE_MODERAR);
+        } else if (Usuario.ROL_EMPRESA.equals(rol)) {
+            permisos.add(SCOPE_PUBLICIDAD);
+        }
+        return permisos;
     }
 
     public long duracionSegundos() {

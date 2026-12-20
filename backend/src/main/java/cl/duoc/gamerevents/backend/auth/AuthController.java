@@ -15,14 +15,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import cl.duoc.gamerevents.backend.auth.AuthDtos.LoginRequest;
-import cl.duoc.gamerevents.backend.auth.AuthDtos.LoginResponse;
 import cl.duoc.gamerevents.backend.common.LogSeguro;
 import jakarta.validation.Valid;
 
 /**
- * API de login: valida usuario y contraseña (BCrypt) contra MySQL y devuelve un JWT.
+ * API de login: valida usuario (o correo) y contraseña (BCrypt) contra MySQL y abre una sesión.
  * Acepta dos formatos en POST /login:
- * - JSON {"username","password"}: responde JSON con el token, nombre y rol (lo usa el frontend).
+ * - JSON {"username","password"}: responde JSON con los tokens, nombre y rol (lo usa el frontend).
  * - Formulario user / encryptedPass: responde el token como texto.
  * Ambos comparten las mismas validaciones, el bloqueo por intentos y los registros.
  */
@@ -36,14 +35,14 @@ public class AuthController {
 
     private final UsuarioRepository usuarios;
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
+    private final SesionService sesiones;
     private final LoginAttemptService intentos;
 
-    public AuthController(UsuarioRepository usuarios, PasswordEncoder passwordEncoder, JwtService jwtService,
+    public AuthController(UsuarioRepository usuarios, PasswordEncoder passwordEncoder, SesionService sesiones,
             LoginAttemptService intentos) {
         this.usuarios = usuarios;
         this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
+        this.sesiones = sesiones;
         this.intentos = intentos;
     }
 
@@ -53,26 +52,29 @@ public class AuthController {
         if (r.error() != null) {
             return r.error();
         }
-        Usuario u = r.usuario();
-        return ResponseEntity.ok(new LoginResponse(jwtService.emitir(u), "Bearer",
-                jwtService.duracionSegundos(), u.getNombre(), u.getRol()));
+        return ResponseEntity.ok(sesiones.abrir(r.usuario()));
     }
 
     @PostMapping(path = "/login", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<?> loginFormulario(@RequestParam("user") String user,
             @RequestParam("encryptedPass") String encryptedPass) {
-        if (user.isBlank() || encryptedPass.isBlank() || user.length() > 50 || encryptedPass.length() > 100) {
+        if (user.isBlank() || encryptedPass.isBlank() || user.length() > 120 || encryptedPass.length() > 100) {
             return problema(HttpStatus.BAD_REQUEST, "Parámetros de la solicitud no válidos.");
         }
         Resultado r = autenticar(user, encryptedPass);
         if (r.error() != null) {
             return r.error();
         }
-        return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(jwtService.emitir(r.usuario()));
+        return ResponseEntity.ok().contentType(MediaType.TEXT_PLAIN).body(sesiones.abrir(r.usuario()).token());
     }
 
     private Resultado autenticar(String usernameIngresado, String password) {
-        String username = usernameIngresado.trim();
+        String ingresado = usernameIngresado.trim();
+        // El nombre de usuario no admite "@", así que no se confunde con un correo.
+        Optional<Usuario> usuario = ingresado.contains("@")
+                ? usuarios.findByEmail(ingresado) : usuarios.findByUsername(ingresado);
+        // Los intentos se cuentan por cuenta, se haya escrito el usuario o el correo.
+        String username = usuario.map(Usuario::getUsername).orElse(ingresado);
         String userLog = LogSeguro.limpiar(username);
 
         if (intentos.estaBloqueado(username)) {
@@ -81,7 +83,6 @@ public class AuthController {
                     "Demasiados intentos fallidos. Intente nuevamente en unos minutos."));
         }
 
-        Optional<Usuario> usuario = usuarios.findByUsername(username);
         String hash = usuario.map(Usuario::getPasswordHash).orElse(HASH_FICTICIO);
         boolean claveOk = passwordEncoder.matches(password, hash);
 

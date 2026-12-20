@@ -27,7 +27,7 @@ class EventoTests {
         assertEquals(5000, e.getPrecio());
         assertEquals(100, e.getCupos());
         assertEquals(40, e.getInscritos());
-        assertEquals("/img/eventos/copa.svg", e.getImagenPortada());
+        assertEquals("/img/eventos/copa.svg", e.portada());
         assertEquals(Datos.INICIO.minusDays(30), e.getFechaPublicacion());
     }
 }

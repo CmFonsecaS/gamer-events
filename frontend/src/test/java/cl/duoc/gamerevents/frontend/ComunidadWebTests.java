@@ -71,7 +71,7 @@ class ComunidadWebTests {
     BackendClient backend;
 
     private static UsernamePasswordAuthenticationToken sesion() {
-        UsuarioSesion u = new UsuarioSesion("jugador1", "Jugador Uno", "USER", TOKEN, Instant.now().plusSeconds(600));
+        UsuarioSesion u = new UsuarioSesion("jugador1", "Jugador Uno", "USER", TOKEN, Instant.now().plusSeconds(600), "r");
         return UsernamePasswordAuthenticationToken.authenticated(u, null,
                 List.of(new SimpleGrantedAuthority("ROLE_USER")));
     }
@@ -83,7 +83,8 @@ class ComunidadWebTests {
                 new Organizador("Org", "org@example.com", null), "Requisitos", "Inscripción", 0, 100, 40,
                 "/img/eventos/copa-andes-valorant.svg",
                 List.of(new Foto(10L, "/img/eventos/copa-andes-valorant-1.svg", "Foto del sitio", null, false),
-                        new Foto(46L, null, "Foto subida", "Jugador Dos", true)));
+                        new Foto(46L, null, "Foto subida", "Jugador Dos", true)),
+                null, List.of(), null, false);
         when(backend.detalle(1L, TOKEN)).thenReturn(e);
         when(backend.comunidad(1L, TOKEN)).thenReturn(new ComunidadEvento(
                 List.of(new Comentario(5L, "Jugador Dos", "<script>alert('xss')</script>", FECHA, false),

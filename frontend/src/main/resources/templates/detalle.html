@@ -17,6 +17,7 @@
                 <span class="chip" th:classappend="${e.modalidad == 'ONLINE'} ? 'chip--online' : 'chip--presencial'"
                       th:text="${e.modalidad == 'ONLINE'} ? 'Online' : 'Presencial'">Presencial</span>
                 <span class="chip" th:text="${e.categoria}">Categoría</span>
+                <span class="chip chip--destacado" th:if="${e.destacado}">⭐ Destacado</span>
             </div>
             <h1 th:text="${e.nombre}">Nombre</h1>
             <p class="detalle-hero__resumen" th:text="${e.resumen}">Resumen</p>
@@ -43,6 +44,28 @@
             <section class="panel">
                 <h2>Inscripción</h2>
                 <p class="texto-largo" th:text="${e.infoInscripcion}">Información de inscripción</p>
+            </section>
+
+            <section class="panel" id="expositores" th:unless="${#lists.isEmpty(e.expositores)}">
+                <h2>Principales expositores</h2>
+                <ul class="expositores">
+                    <li th:each="x : ${e.expositores}">
+                        <strong th:text="${x.nombre}">Nombre</strong>
+                        <span th:text="${x.tema}">Tema</span>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="panel" id="marcas" th:unless="${#lists.isEmpty(presencia?.marcas)}">
+                <h2>Marcas presentes</h2>
+                <ul class="expositores">
+                    <li th:each="m : ${presencia.marcas}" th:with="sitio=${@urlSegura.externa(m.sitioWeb)}">
+                        <strong th:text="${m.nombre}">Marca</strong>
+                        <span th:text="${m.descripcion}">Descripción</span>
+                        <a th:if="${sitio}" th:href="${sitio}" class="enlace" target="_blank" rel="noopener noreferrer sponsored">Visitar sitio ↗</a>
+                    </li>
+                </ul>
+                <section th:replace="~{fragments :: publicidad(${presencia.publicidad})}"></section>
             </section>
 
             <section class="panel" id="fotos">
@@ -198,10 +221,10 @@
                         <small th:if="${e.generoVideojuego}" th:text="'(' + ${e.generoVideojuego} + ')'">(género)</small></dd>
 
                     <dt>Inicio</dt>
-                    <dd th:text="${#temporals.format(e.fechaInicio, 'EEEE d ''de'' MMMM yyyy, HH:mm ''hrs''')}">fecha</dd>
+                    <dd class="fecha" th:text="${#temporals.format(e.fechaInicio, 'EEEE d ''de'' MMMM yyyy, HH:mm ''hrs''')}">fecha</dd>
 
                     <dt th:if="${e.fechaFin}">Término</dt>
-                    <dd th:if="${e.fechaFin}" th:text="${#temporals.format(e.fechaFin, 'EEEE d ''de'' MMMM yyyy, HH:mm ''hrs''')}">fecha</dd>
+                    <dd class="fecha" th:if="${e.fechaFin}" th:text="${#temporals.format(e.fechaFin, 'EEEE d ''de'' MMMM yyyy, HH:mm ''hrs''')}">fecha</dd>
 
                     <dt>Ciudad</dt>
                     <dd th:text="${e.ciudad} + ', ' + ${e.pais}">Ciudad</dd>
@@ -225,6 +248,18 @@
                 </dl>
             </section>
 
+            <section class="panel" id="servicios" th:if="${e.servicios}" th:with="s=${e.servicios}">
+                <h2>Servicios disponibles</h2>
+                <ul class="servicios">
+                    <li th:if="${s.estacionamiento}">🅿️ Estacionamiento</li>
+                    <li th:if="${s.locomocionColectiva}">🚌 Locomoción colectiva</li>
+                    <li th:if="${s.comida}">🍔 Servicio de comidas</li>
+                    <li th:if="${s.alojamiento}">🏨 Alojamiento</li>
+                </ul>
+                <p class="subtitulo" th:unless="${s.estacionamiento or s.locomocionColectiva or s.comida or s.alojamiento}">No se informaron servicios para este evento.</p>
+                <p class="nota" th:if="${s.detalle}" th:text="${s.detalle}">Detalle</p>
+            </section>
+
             <section class="panel ficha" th:if="${e.organizador}" th:with="o=${e.organizador}">
                 <h2>Organizador</h2>
                 <dl>
@@ -236,7 +271,24 @@
                         <dt th:if="${sitio}">Sitio web</dt>
                         <dd th:if="${sitio}"><a th:href="${sitio}" th:text="${sitio}" target="_blank" rel="noopener noreferrer">sitio</a></dd>
                     </th:block>
+                    <dt th:if="${e.publicadoPor}">Publicado por</dt>
+                    <dd th:if="${e.publicadoPor}" th:text="${e.publicadoPor}">usuario</dd>
                 </dl>
+            </section>
+
+            <section class="panel" id="gestion" th:if="${puedeEliminar or esAdmin}">
+                <h2>Administrar evento</h2>
+                <form th:if="${esAdmin}" th:action="@{/eventos/{id}/destacado(id=${e.id})}" method="post" class="formulario">
+                    <input type="hidden" name="destacado" th:value="${!e.destacado}">
+                    <button type="submit" class="boton boton--borde boton--bloque" th:text="${e.destacado} ? 'Quitar de destacados' : 'Destacar en el inicio'">Destacar</button>
+                </form>
+                <details th:if="${puedeEliminar}" class="aporte">
+                    <summary>Eliminar evento</summary>
+                    <form th:action="@{/eventos/{id}/eliminar(id=${e.id})}" method="post" class="formulario">
+                        <p class="nota">Se borrarán también sus fotos, videos y comentarios. No se puede deshacer.</p>
+                        <button type="submit" class="boton boton--peligro">Sí, eliminar</button>
+                    </form>
+                </details>
             </section>
         </aside>
     </div>

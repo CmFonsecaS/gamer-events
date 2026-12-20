@@ -54,19 +54,19 @@ class SecurityConfigTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/eventos/1", "/eventos/1/fotos/2", "/comunidad", "/ruta-no-declarada"})
+    @ValueSource(strings = {"/eventos/1", "/eventos/1/fotos/2", "/comunidad", "/perfil", "/empresa", "/eventos/nuevo", "/ruta-no-declarada"})
     void lasRutasPrivadasPidenIniciarSesion(String ruta) throws Exception {
         mvc.perform(get(ruta)).andExpect(redirectedUrl("/login"));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"comentarios", "comentarios/2/eliminar", "valoracion", "videos", "fotos", "compartir"})
+    @ValueSource(strings = {"comentarios", "comentarios/2/eliminar", "valoracion", "videos", "fotos", "compartir", "eliminar", "destacado"})
     void lasAccionesPidenIniciarSesion(String accion) throws Exception {
         mvc.perform(post("/eventos/1/" + accion).with(csrf())).andExpect(redirectedUrl("/login"));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/login", "/css/estilos.css", "/img/sin-imagen.svg"})
+    @ValueSource(strings = {"/login", "/registro", "/registro/empresa", "/css/estilos.css", "/img/sin-imagen.svg"})
     void loginYRecursosEstaticosSonPublicos(String ruta) throws Exception {
         mvc.perform(get(ruta)).andExpect(status().isOk());
     }

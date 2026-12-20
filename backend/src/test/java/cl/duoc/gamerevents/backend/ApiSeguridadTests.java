@@ -59,12 +59,15 @@ class ApiSeguridadTests {
     // ---------- Rutas públicas ----------
 
     @Test
-    void inicioEsPublicoYTraeRecientesPopularesYBanners() throws Exception {
+    void inicioEsPublicoYTraeProximosDestacadosRecientesYPopulares() throws Exception {
         mvc.perform(get("/api/publico/inicio"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recientes", hasSize(6)))
                 .andExpect(jsonPath("$.populares[0].nombre", is("Pixel Fest Santiago 2026")))
-                .andExpect(jsonPath("$.banners", hasSize(3)));
+                .andExpect(jsonPath("$.proximos[0].id").exists())
+                .andExpect(jsonPath("$.destacados[0].id").exists());
+        mvc.perform(get("/api/publico/publicidad").param("seccion", "INICIO"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(3)));
     }
 
     @Test
@@ -135,6 +138,8 @@ class ApiSeguridadTests {
                 .andExpect(jsonPath("$.organizador.nombre").isNotEmpty())
                 .andExpect(jsonPath("$.requisitos").isNotEmpty())
                 .andExpect(jsonPath("$.infoInscripcion").isNotEmpty())
+                .andExpect(jsonPath("$.servicios.estacionamiento", is(true)))
+                .andExpect(jsonPath("$.expositores", hasSize(2)))
                 .andExpect(jsonPath("$.fotos", hasSize(3)));
         mvc.perform(get("/api/eventos/9999").header("Authorization", "Bearer " + token))
                 .andExpect(status().isNotFound());

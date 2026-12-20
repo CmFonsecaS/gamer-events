@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="'Publicar evento' + ' | Gamer Events'">Publicar evento | Gamer Events</title>
+    <th:block th:replace="~{fragments :: recursos}"></th:block>
+</head>
+<body>
+<header th:replace="~{fragments :: cabecera}"></header>
+
+<main class="contenedor seccion">
+    <h1>Publicar un <span class="neon">evento</span></h1>
+    <p class="subtitulo">Completa los datos y quedará visible para toda la comunidad.</p>
+        <div th:if="${errores}" class="aviso aviso--error" role="alert">
+            <ul><li th:each="e : ${errores}" th:text="${e}">Error</li></ul>
+        </div>
+    <form th:action="@{/eventos/nuevo}" th:object="${evento}" method="post" enctype="multipart/form-data">
+        <fieldset class="filtros">
+            <legend>El evento</legend>
+            <div class="campo campo--ancho">
+                <label for="nombre">Nombre</label>
+                <input type="text" id="nombre" th:field="*{nombre}" maxlength="120" required>
+            </div>
+            <div class="campo">
+                <label for="videojuego">Videojuego</label>
+                <select id="videojuego" th:field="*{videojuego}" required>
+                    <option value="">Elige una opción</option>
+                    <option th:each="o : ${filtros.videojuegos}" th:value="${o.id}" th:text="${o.nombre}">Opción</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="categoria">Categoría</label>
+                <select id="categoria" th:field="*{categoria}" required>
+                    <option value="">Elige una opción</option>
+                    <option th:each="o : ${filtros.categorias}" th:value="${o.id}" th:text="${o.nombre}">Opción</option>
+                </select>
+            </div>
+            <div class="campo campo--completo">
+                <label for="resumen">Resumen</label>
+                <input type="text" id="resumen" th:field="*{resumen}" maxlength="255" required>
+            </div>
+            <div class="campo campo--completo">
+                <label for="descripcion">Descripción</label>
+                <textarea id="descripcion" th:field="*{descripcion}" rows="5" maxlength="4000" required></textarea>
+            </div>
+            <div class="campo campo--completo">
+                <label for="requisitos">Requisitos de participación</label>
+                <textarea id="requisitos" th:field="*{requisitos}" rows="3" maxlength="2000" required></textarea>
+            </div>
+            <div class="campo campo--completo">
+                <label for="infoInscripcion">Cómo inscribirse</label>
+                <textarea id="infoInscripcion" th:field="*{infoInscripcion}" rows="3" maxlength="2000" required></textarea>
+            </div>
+            <div class="campo">
+                <label for="precio">Valor en pesos (0 si es gratis)</label>
+                <input type="number" id="precio" th:field="*{precio}" min="0" max="10000000" required>
+            </div>
+            <div class="campo">
+                <label for="cupos">Cupos</label>
+                <input type="number" id="cupos" th:field="*{cupos}" min="1" max="100000" required>
+            </div>
+        </fieldset>
+        <fieldset class="filtros">
+            <legend>Fecha y lugar</legend>
+            <div class="campo">
+                <label for="modalidad">Modalidad</label>
+                <select id="modalidad" th:field="*{modalidad}" required>
+                    <option value="PRESENCIAL">Presencial</option>
+                    <option value="ONLINE">Online</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="fechaInicio">Inicio</label>
+                <input type="datetime-local" id="fechaInicio" th:field="*{fechaInicio}" required>
+            </div>
+            <div class="campo">
+                <label for="fechaFin">Término</label>
+                <input type="datetime-local" id="fechaFin" th:field="*{fechaFin}" required>
+            </div>
+            <div class="campo">
+                <label for="pais">País</label>
+                <input type="text" id="pais" th:field="*{pais}" maxlength="60" required>
+            </div>
+            <div class="campo">
+                <label for="ciudad">Ciudad</label>
+                <input type="text" id="ciudad" th:field="*{ciudad}" maxlength="60" required>
+            </div>
+            <div class="campo campo--ancho">
+                <label for="direccion">Dirección (si es presencial)</label>
+                <input type="text" id="direccion" th:field="*{direccion}" maxlength="200">
+            </div>
+            <div class="campo campo--ancho">
+                <label for="enlaceAcceso">Enlace de acceso (si es online)</label>
+                <input type="url" id="enlaceAcceso" th:field="*{enlaceAcceso}" maxlength="255" placeholder="https://...">
+            </div>
+        </fieldset>
+        <fieldset class="filtros">
+            <legend>Servicios disponibles</legend>
+            <div class="opciones campo--completo">
+                    <label><input type="checkbox" th:field="*{estacionamiento}"><span>Estacionamiento</span></label>
+                    <label><input type="checkbox" th:field="*{locomocionColectiva}"><span>Locomoción colectiva</span></label>
+                    <label><input type="checkbox" th:field="*{comida}"><span>Servicio de comidas</span></label>
+                    <label><input type="checkbox" th:field="*{alojamiento}"><span>Alojamiento</span></label>
+            </div>
+            <div class="campo campo--completo">
+                <label for="detalleServicios">Detalle de los servicios (opcional)</label>
+                <input type="text" id="detalleServicios" th:field="*{detalleServicios}" maxlength="255">
+            </div>
+        </fieldset>
+        <fieldset class="filtros">
+            <legend>Organizador y expositores</legend>
+            <div class="campo">
+                <label for="organizadorNombre">Organizador</label>
+                <input type="text" id="organizadorNombre" th:field="*{organizadorNombre}" maxlength="100" required>
+            </div>
+            <div class="campo">
+                <label for="organizadorEmail">Correo de contacto</label>
+                <input type="email" id="organizadorEmail" th:field="*{organizadorEmail}" maxlength="120" required>
+            </div>
+            <div class="campo">
+                <label for="organizadorSitio">Sitio web (opcional)</label>
+                <input type="url" id="organizadorSitio" th:field="*{organizadorSitio}" maxlength="200" placeholder="https://...">
+            </div>
+            <div class="campo campo--completo">
+                <label for="expositores">Principales expositores (opcional): uno por línea, "Nombre - Tema"</label>
+                <textarea id="expositores" th:field="*{expositores}" rows="3" maxlength="2000" placeholder="Camila Reyes - Desarrollo de videojuegos indie"></textarea>
+            </div>
+        </fieldset>
+        <fieldset class="filtros">
+            <legend>Fotografías y video</legend>
+            <div class="campo campo--ancho">
+                <label for="fotos">Fotos (JPG o PNG, hasta 2 de 3 MB). La primera será la portada; después puedes agregar más.</label>
+                <input type="file" id="fotos" name="fotos" accept="image/jpeg,image/png" multiple>
+            </div>
+            <div class="campo campo--ancho">
+                <label for="videoUrl">Video de YouTube (opcional)</label>
+                <input type="url" id="videoUrl" th:field="*{videoUrl}" maxlength="200" placeholder="https://www.youtube.com/watch?v=...">
+            </div>
+        </fieldset>
+        <button type="submit" class="boton boton--primario">Publicar evento</button>
+    </form>
+</main>
+
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

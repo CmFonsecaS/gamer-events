@@ -1,0 +1,16 @@
+# Servidor web con HTTPS. Caddy obtiene y renueva solo el certificado del dominio
+# y redirige HTTP a HTTPS.
+{
+	admin off
+}
+
+{$DOMINIO} {
+	encode gzip
+	header -Server
+	reverse_proxy frontend:8090
+}
+
+# Quien entre por la IP o por otro nombre llega igualmente al sitio con HTTPS.
+http:// {
+	redir https://{$DOMINIO}{uri} permanent
+}
